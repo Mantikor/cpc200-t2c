@@ -1141,7 +1141,15 @@ pub fn pump(session: Arc<Session>, rx: Receiver<Event>) {
             for ev in rx {
                 if matches!(ev, Event::Unit(_)) {
                     // saturating: backends that do not count (the mock) leave it at 0
-                    let _ = QUEUED_UNITS.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+                    // (a CAS loop: fetch_update is deprecated on new toolchains, try_update
+                    // does not exist on older ones)
+                    let mut n = QUEUED_UNITS.load(Ordering::Acquire);
+                    while n > 0 {
+                        match QUEUED_UNITS.compare_exchange_weak(n, n - 1, Ordering::AcqRel, Ordering::Acquire) {
+                            Ok(_) => break,
+                            Err(cur) => n = cur,
+                        }
+                    }
                     if UNITS_DROPPED.swap(false, Ordering::AcqRel) {
                         session.after_unit_drop();
                     }

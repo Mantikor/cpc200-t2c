@@ -80,13 +80,13 @@ ls rust/sysroot/{lib,vendor,stub}
 
 ## 4. Пути в `.cargo/config.toml` t2cui
 
-В `rust/t2cui/.cargo/config.toml` зашиты пути автора (`/Users/taylor/...`). Заменить на свои:
+Ничего менять не нужно: пути к sysroot в `rust/t2cui/.cargo/config.toml` и
+`rust/lyshim/.cargo/config.toml` относительные (`../sysroot/...`). cargo запускает rustc и линковщик
+из папки пакета, поэтому они работают в любом месте клона. Собирать нужно из `rust/t2cui`
+(`cd rust/t2cui && cargo build ...`), как ниже.
 
-```sh
-sed -i "s#/Users/taylor/Documents/develop/carlinkit-t2c-firmware/main-2/rust/sysroot#$PWD/rust/sysroot#g" \
-  rust/t2cui/.cargo/config.toml rust/lyshim/.cargo/config.toml
-grep sysroot rust/t2cui/.cargo/config.toml      # все пути должны указывать на ~/cpc200-t2c/rust/sysroot
-```
+В старых версиях там были зашиты пути автора (`/Users/taylor/...`); ошибка
+`unable to find library -llylinkui` / `-lgcc_s` означает именно это.
 
 ## 5. Сборка t2cui (и t2cd)
 
