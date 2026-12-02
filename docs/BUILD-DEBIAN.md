@@ -65,6 +65,18 @@ mkdir -p build/rootfs
 curl -o build/rootfs/rootfs-mtd4-$(date +%Y%m%d).bin 'http://192.168.3.1/cgi-bin/t2c.cgi?a=rootfs'   # или скопировать готовый дамп
 ```
 
+**Что не приходит через git** (лежит в `.gitignore`, при клоне или переносе бандлом копировать
+отдельно, например из прошлого клона или `scp` с рабочей машины):
+
+| Файл / папка | Откуда |
+|---|---|
+| `update.img` и `updates/*.img` | стоковый образ, см. п. 0 (`*.img` игнорируются) |
+| `build/rootfs/rootfs-mtd4-*.bin` | дамп rootfs с адаптера (`build/` игнорируется) |
+| `rust/sysroot/` | результат `tools/mksysroot.sh` (п. 3); можно скопировать целиком |
+
+Без `update.img` `build.sh` падает с `FileNotFoundError: 'update.img'`, без `rust/sysroot`
+линковка t2cui — с `unable to find library -llylinkui` / `-lgcc_s`.
+
 ## 3. Sysroot для t2cui
 
 `mksysroot.sh` берёт вендорские `.so` из `work/customer/app/ui`, а эту папку создаёт `build.sh`.
