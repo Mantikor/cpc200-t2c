@@ -2,7 +2,7 @@
 //! rule redirects their port-53 queries here), one towards the upstream resolvers.
 //!
 //! Decision per query:
-//!   * table names (carplay.internal, setting.internal, the stock tespush names, and the Tesla's
+//!   * table names (t2c.internal and the old carplay.internal, setting.internal, the stock tespush names, and the Tesla's
 //!     connectivity-check host connman.vn.tesla.services) → answered here, online or not: the
 //!     car's `GET /online/status.html` lands on the UI, which answers `X-ConnMan-Status: online`,
 //!     so the car keeps the hotspot "online" (and routes to the UI through it) whatever the
@@ -270,7 +270,11 @@ impl Forwarder {
 
     fn table(&self, name: &str) -> Option<Ipv4Addr> {
         match name {
-            "carplay.internal"
+            // t2c.internal is the documented name (CarPlay and Android Auto alike);
+            // carplay.internal stays for bookmarks made before the rename
+            "t2c.internal"
+            | "www.t2c.internal"
+            | "carplay.internal"
             | "www.carplay.internal"
             | "tespush.com"
             | "www.tespush.com"
@@ -595,6 +599,8 @@ mod tests {
         let r = ask(srv, "carplay.internal");
         assert_eq!(parse_header(&r).unwrap().id, 0x5555);
         assert_eq!(a_record(&r), Some([101, 200, 208, 6]));
+        assert_eq!(a_record(&ask(srv, "t2c.internal")), Some([101, 200, 208, 6]));
+        assert_eq!(a_record(&ask(srv, "T2C.Internal")), Some([101, 200, 208, 6]));
         assert_eq!(
             a_record(&ask(srv, "setting.internal")),
             Some([192, 168, 3, 1])

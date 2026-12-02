@@ -238,7 +238,7 @@ cat)
     hostapd_caps)    cmd='/usr/sbin/hostapd -v 2>&1 | head -n 3; /usr/sbin/hostapd -h 2>&1 | grep -E "^ +-[a-zA-Z]"; for k in ieee80211ac vht_oper_chwidth vht_capab ieee80211n ht_capab; do printf "%s: %s\n" "$k" "$(grep -c "$k" /usr/sbin/hostapd 2>/dev/null)"; done; ls -la /usr/sbin/hostapd' ;;
     wlan_ls)         cmd='ls -la /proc/net/rtl8821cs/wlan0' ;;
     wlan_*)          n=${F#wlan_}; case "$n" in ''|*[!a-z0-9_]*) cmd='echo bad name' ;; *) f=/proc/net/rtl8821cs/wlan0/$n ;; esac ;;
-    dns)             cmd='for n in carplay.internal setting.internal tespush.com tesla.com; do echo "## $n"; nslookup "$n" 127.0.0.1 2>&1 | tail -n +3; done' ;;
+    dns)             cmd='for n in t2c.internal carplay.internal setting.internal tespush.com tesla.com; do echo "## $n"; nslookup "$n" 127.0.0.1 2>&1 | tail -n +3; done' ;;
     private)         cmd="tr -c '[:print:]\n' '\n' < /dev/mtdblock6 | grep -v '^$' | head -300" ;;
     *) printf 'HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\n\r\nunknown file\n'; exit 0 ;;
   esac

@@ -28,11 +28,14 @@ The easiest way is the installer page: **https://taylor224.github.io/cpc200-t2c/
    the firmware and reboots again (its Wi‑Fi disappears for ~30 s in the middle).
 
 Afterwards `http://192.168.3.1` (or `http://setting.internal/`) is the new settings page and
-the car browser shows the new CarPlay page at `tespush.com` (HTTPS) or — without TLS —
-`http://101.200.208.6/` (the address the adapter answers for on its own Wi‑Fi; works whatever
-DNS the car uses) or `http://carplay.internal/` (needs the car to ask the adapter's DNS, or the
-watchdog's `.internal` redirect — see NOTES; type `http://` or the trailing slash the first time so
-the browser does not run a search). Later updates are one tap: in the car
+the car browser shows the new phone-screen page (CarPlay or Android Auto) at
+`http://t2c.internal/` (answered by the adapter's DNS forwarder, which intercepts the car's DNS;
+the old `http://carplay.internal/` still works) or `http://101.200.208.6/` (the address the
+adapter answers for on its own Wi‑Fi; works whatever DNS the car uses). Both are plain HTTP:
+the page has no TLS, so **`https://tespush.com` from the stock firmware no longer opens** —
+replace such bookmarks (`http://tespush.com/` typed with `http://` still works). Type `http://`
+or the trailing slash the first time so the browser does not run a search; from any other
+device on the hotspot `http://192.168.3.1:8080/` reaches the same page. Later updates are one tap: in the car
 *Settings → About → Check for updates*, or on the settings page *Software → Check for
 updates*; both read `updates/1508/version.json` from this repository, show what changed in every
 release newer than the installed one, and install the image linked there only after you confirm.
