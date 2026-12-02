@@ -53,7 +53,15 @@
     this.showStats = false;
     this.stats = this.resetStats();
     this.statsTimer = 0;
+    // Display size override. CarPlay draws at the session size, so a frame is shown with its own
+    // proportions. Android Auto encodes at one of its fixed resolutions (800x480, 1280x720,
+    // 1920x1080 …) and expects the head unit to stretch the picture over its screen — stock's
+    // page did exactly that (canvas 100% x 100vh, touch per mille of that box). With an override
+    // the picture is laid out with the proportions of dispW x dispH instead of the frame's.
+    this.dispW = 0; this.dispH = 0;
     this.setFit(this.fit);
+    var self = this;
+    global.addEventListener('resize', function () { if (self.dispW) self.layout(); });
   }
 
   /* ------------------------------------------------------------ capability */
@@ -93,8 +101,45 @@
 
   VideoPresenter.prototype.setFit = function (fit) {
     this.fit = fit;
+    this.layout();
+  };
+
+  /** Show the picture with the proportions of w x h whatever the frame's own size (0 = off). */
+  VideoPresenter.prototype.setDisplaySize = function (w, h) {
+    w = w > 0 && h > 0 ? w : 0; h = w ? h : 0;
+    if (w === this.dispW && h === this.dispH) return;
+    this.dispW = w; this.dispH = h;
+    this.layout();
+  };
+
+  /** Apply the fit to the three surfaces. Without a display override CSS object-fit does it from
+   *  the frame's intrinsic size; with one the element box itself gets the override's proportions
+   *  and the frame is stretched into it. */
+  VideoPresenter.prototype.layout = function () {
+    var fit = this.fit, dw = this.dispW, dh = this.dispH;
     var css = fit === 'cover' ? 'cover' : fit === 'stretch' ? 'fill' : 'contain';
-    [this.canvas, this.canvasWorker, this.img].forEach(function (el) { if (el) el.style.objectFit = css; });
+    var box = null;
+    if (dw && dh && fit !== 'stretch') {
+      var host = this.canvas && this.canvas.parentNode;
+      var W = host ? host.clientWidth : global.innerWidth, H = host ? host.clientHeight : global.innerHeight;
+      if (W > 0 && H > 0) {
+        var s = fit === 'cover' ? Math.max(W / dw, H / dh) : Math.min(W / dw, H / dh);
+        var bw = dw * s, bh = dh * s;
+        box = { l: (W - bw) / 2, t: (H - bh) / 2, w: bw, h: bh };
+      }
+    }
+    [this.canvas, this.canvasWorker, this.img].forEach(function (el) {
+      if (!el) return;
+      var st = el.style;
+      if (dw && dh) st.objectFit = 'fill';
+      else st.objectFit = css;
+      if (box) {
+        st.left = box.l + 'px'; st.top = box.t + 'px'; st.width = box.w + 'px'; st.height = box.h + 'px';
+        st.right = 'auto'; st.bottom = 'auto';
+      } else {
+        st.left = st.top = st.width = st.height = st.right = st.bottom = '';
+      }
+    });
   };
 
   VideoPresenter.prototype.setStatsVisible = function (v) {
@@ -118,7 +163,7 @@
         ' · ' + Math.round(s.kbps) + ' ' + (I ? I.t('stat.kbps') : 'kbit/s') +
         ' · ' + (I ? I.t('stat.decode') : 'decode') + ' ' + s.dec.toFixed(1) + ' ms' +
         ' · ' + (I ? I.t('stat.dropped') : 'dropped') + ' ' + s.dropped + (s.skipped ? '+' + s.skipped : '') +
-        ' · ' + this.frameW + '×' + this.frameH + ' ' + this.mode;
+        ' · ' + this.frameW + '×' + this.frameH + (this.dispW ? ' → ' + this.dispW + '×' + this.dispH : '') + ' ' + this.mode;
     }
     s.rx = 0; s.painted = 0; s.skipped = 0; s.bytes = 0; s.decodeMs = 0; s.decodeN = 0; s.t0 = t;
   };
@@ -289,9 +334,9 @@
       if (this.canvasWorker.__transferred) {
         var fresh = document.createElement('canvas');
         fresh.id = this.canvasWorker.id; fresh.className = this.canvasWorker.className;
-        fresh.style.objectFit = this.canvasWorker.style.objectFit;
         this.canvasWorker.parentNode.replaceChild(fresh, this.canvasWorker);
         this.canvasWorker = fresh;
+        this.layout();
       }
       var off = this.canvasWorker.transferControlToOffscreen();
       this.canvasWorker.__transferred = true;
@@ -437,8 +482,10 @@
     var el = this.surface === 'img' ? this.img : this.surface === 'worker' ? this.canvasWorker : this.canvas;
     var r = el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) return null;
-    var fw = this.frameW || (el.naturalWidth || el.width) || r.width;
-    var fh = this.frameH || (el.naturalHeight || el.height) || r.height;
+    // With a display override the element box already has the picture's proportions (or the
+    // whole stage for 'stretch'), so the mapping below spans the box itself.
+    var fw = this.dispW || this.frameW || (el.naturalWidth || el.width) || r.width;
+    var fh = this.dispH || this.frameH || (el.naturalHeight || el.height) || r.height;
     var dx = r.left, dy = r.top, dw = r.width, dh = r.height;
     if (this.fit !== 'stretch' && fw > 0 && fh > 0) {
       var s = this.fit === 'cover' ? Math.max(r.width / fw, r.height / fh) : Math.min(r.width / fw, r.height / fh);

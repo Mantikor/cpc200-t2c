@@ -721,11 +721,7 @@ impl Session {
                 // the page sends 0..1000; the library wants session pixels (lylinkui: x * W / 1000)
                 let (w, h) = {
                     let st = self.st.lock().unwrap_or_else(|e| e.into_inner());
-                    if st.video.0 > 0 && st.video.1 > 0 {
-                        st.video
-                    } else {
-                        st.running.as_ref().map(|r| (r.w, r.h)).unwrap_or((768, 608))
-                    }
+                    touch_space(st.video, st.running.as_ref().map(|r| (r.w, r.h)))
                 };
                 let px = (x.clamp(0, 1000) as i32 * w as i32) / 1000;
                 let py = (y.clamp(0, 1000) as i32 * h as i32) / 1000;
@@ -1117,4 +1113,53 @@ pub fn pump(session: Arc<Session>, rx: Receiver<Event>) {
 
 pub fn event_channel() -> (Sender<Event>, Receiver<Event>) {
     std::sync::mpsc::channel()
+}
+
+/// Android Auto encodes at one of these sizes (landscape; portrait is the same swapped) whatever
+/// screen the adapter declares, and the head unit stretches the picture over its screen.
+const AA_SIZES: [(u16, u16); 5] = [(800, 480), (1280, 720), (1920, 1080), (2560, 1440), (3840, 2160)];
+
+fn is_aa_size(w: u16, h: u16) -> bool {
+    // decoders and some encoders report the coded height (1088 for 1080)
+    let near = |a: u16, b: u16| a >= b && a < b + 16;
+    AA_SIZES.iter().any(|&(aw, ah)| (w == aw && near(h, ah)) || (w == ah && near(h, aw)))
+}
+
+/// The pixel space touch is scaled into. CarPlay draws at the session size, so the video size is
+/// the session's (and the one to trust when they differ: it is what the phone actually shows).
+/// Android Auto's picture has its own fixed resolution and is stretched over the declared screen;
+/// lylinkapp takes touch in that screen's pixels -- the session size, as stock lylinkui does.
+pub fn touch_space(video: (u16, u16), session: Option<(u16, u16)>) -> (u16, u16) {
+    let have_video = video.0 > 0 && video.1 > 0;
+    match session {
+        Some(s) if s.0 > 0 && s.1 > 0 && (!have_video || (video != s && is_aa_size(video.0, video.1))) => s,
+        _ if have_video => video,
+        Some(s) if s.0 > 0 && s.1 > 0 => s,
+        _ => (768, 608),
+    }
+}
+
+#[cfg(test)]
+mod touch_tests {
+    use super::*;
+
+    #[test]
+    fn carplay_uses_video() {
+        assert_eq!(touch_space((1376, 912), Some((1376, 912))), (1376, 912));
+        assert_eq!(touch_space((1104, 736), Some((1376, 912))), (1104, 736));
+    }
+
+    #[test]
+    fn android_auto_uses_session() {
+        assert_eq!(touch_space((1280, 720), Some((1376, 912))), (1376, 912));
+        assert_eq!(touch_space((1920, 1088), Some((1376, 912))), (1376, 912));
+        assert_eq!(touch_space((800, 480), Some((1024, 768))), (1024, 768));
+    }
+
+    #[test]
+    fn fallbacks() {
+        assert_eq!(touch_space((0, 0), Some((1024, 768))), (1024, 768));
+        assert_eq!(touch_space((1280, 720), None), (1280, 720));
+        assert_eq!(touch_space((0, 0), None), (768, 608));
+    }
 }

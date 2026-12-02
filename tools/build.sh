@@ -223,11 +223,11 @@ rm -f "$WORK/customer.sqfs"
 # overrides.
 SQFS_BLOCK=${T2C_SQFS_BLOCK:-1048576}
 mksquashfs "$WORK/customer" "$WORK/customer.sqfs" -comp xz -b "$SQFS_BLOCK" -Xdict-size "$SQFS_BLOCK" -noappend -all-root -no-xattrs -no-progress -quiet -pf "$WORK/pseudo.txt"
-CUST_SZ=$(stat -f %z "$WORK/customer.sqfs" 2>/dev/null || stat -c %s "$WORK/customer.sqfs")
+CUST_SZ=$(stat -c %s "$WORK/customer.sqfs" 2>/dev/null || stat -f %z "$WORK/customer.sqfs")
 echo "   customer squashfs: $CUST_SZ bytes (partition 6553600, block $SQFS_BLOCK)"
 [ "$CUST_SZ" -le 6553600 ] || { echo "customer squashfs does not fit the 0x640000 partition" >&2; exit 1; }
-ORIG=$(stat -f %z "$WORK/swu/customer" 2>/dev/null || stat -c %s "$WORK/swu/customer")
-NEW=$(stat -f %z "$WORK/customer.sqfs" 2>/dev/null || stat -c %s "$WORK/customer.sqfs")
+ORIG=$(stat -c %s "$WORK/swu/customer" 2>/dev/null || stat -f %z "$WORK/swu/customer")
+NEW=$(stat -c %s "$WORK/customer.sqfs" 2>/dev/null || stat -f %z "$WORK/customer.sqfs")
 echo "   customer: original $ORIG bytes -> new $NEW bytes"
 cp "$WORK/customer.sqfs" "$WORK/swu/customer"
 

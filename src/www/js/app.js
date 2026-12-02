@@ -95,7 +95,8 @@
     updating: false, updateUrl: null, updateAvail: null, updateLogged: false,
     hasCell: true,
     sessWanted: null,      // session size this page asked for
-    sessSig: '', sessRestartAt: 0, sessNew: false, sessMismatch: 0
+    sessSig: '', sessRestartAt: 0, sessNew: false, sessMismatch: 0,
+    aa: false              // the picture is Android Auto (fixed resolution, shown stretched)
   };
 
   var link = new LinkClient();
@@ -500,6 +501,7 @@
     var ss = computeSession();
     var sig = sessionSignature(ss);
     state.sessWanted = ss;
+    if (state.aa && presenter) presenter.setDisplaySize(ss.w, ss.h);
     $('session-info').textContent = ss.w + ' × ' + ss.h + ' · ' + ss.mmw + ' × ' + ss.mmh + ' mm';
     if (!link.open) return;
     var changed = sig !== state.sessSig;
@@ -520,6 +522,48 @@
     }
     // Otherwise nothing: verifySession() restarts only if the picture that arrives has
     // another size than requested (the override is lost when the adapter reboots).
+  }
+
+  /* Android Auto encodes at one of its fixed resolutions whatever session size the adapter
+   * reports, and expects the head unit to stretch that picture over its screen (stock's page:
+   * canvas 100% x 100vh, touch in per mille of that box). A frame of such a size that is not the
+   * session this page asked for is therefore Android Auto: it is shown with the session's
+   * proportions and the session is not restarted over it. localStorage t2c.aa = 'off' disables
+   * this, 'on' forces it for any frame that differs from the session size. */
+  var AA_SIZES = [[800, 480], [1280, 720], [1920, 1080], [2560, 1440], [3840, 2160]];
+  function isAndroidAutoFrame(w, h) {
+    var mode = store.get('aa', 'auto');
+    if (mode === 'off') return false;
+    var ss = state.sessWanted;
+    if (ss && w === ss.w && h === ss.h) return false;
+    if (mode === 'on') return true;
+    return AA_SIZES.some(function (s) {
+      // decoders may report the coded height (1088 for 1080)
+      return (w === s[0] && h >= s[1] && h < s[1] + 16) || (w === s[1] && h >= s[0] && h < s[0] + 16);
+    });
+  }
+
+  /** Proportions an Android Auto picture is shown with: the session's (same as the viewport's,
+   *  up to rounding), or the viewport's when no session size is known. */
+  function aaDisplaySize() {
+    var ss = state.sessWanted;
+    return ss ? [ss.w, ss.h] : [window.innerWidth || 1, window.innerHeight || 1];
+  }
+
+  function onFrameSize(w, h) {
+    var aa = isAndroidAutoFrame(w, h);
+    if (aa !== state.aa) {
+      state.aa = aa;
+      logEvent('video', (aa ? 'android auto picture ' : 'picture ') + w + 'x' + h);
+    }
+    if (aa) {
+      var d = aaDisplaySize();
+      presenter.setDisplaySize(d[0], d[1]);
+      state.sessMismatch = 0;
+      return;
+    }
+    presenter.setDisplaySize(0, 0);
+    verifySession(w, h);
   }
 
   /** Called with the size of the picture that actually arrives. */
@@ -1247,7 +1291,7 @@
     presenter = new VideoPresenter({
       canvas: $('cp-canvas'), canvasWorker: $('cp-canvas-worker'), img: $('cp-img'), statsEl: $('stage-stats'), fit: prefs.fit,
       onMessage: function (kind, a, b) {
-        if (kind === 'size') verifySession(a, b);
+        if (kind === 'size') onFrameSize(a, b);
         else if (kind === 'needkey') {
           requestKeyframe();
           $('stage-msg').textContent = t('video.keyframe'); $('stage-msg').classList.remove('hidden');
