@@ -18,7 +18,7 @@
   var T = {};
   T.en = {
     'cp.name': 'Device name', 'cp.name_now': 'Now: Bluetooth {bt} · CarPlay {car}',
-    'cp.name_hint': 'Shown in the iPhone’s Bluetooth list and as the car in CarPlay. Up to 12 letters, digits, spaces and _ . -. The adapter reboots; the Wi‑Fi network name stays the same.',
+    'cp.name_hint': 'Shown in the phone\'s Bluetooth list and as the car name in CarPlay. Up to 12 letters, digits, spaces and _ . -. The adapter reboots; the Wi‑Fi network name stays the same.',
     'q.name': 'Rename the adapter to “{name}”? It reboots.', 'msg.name_chars': 'Use 1–12 letters, digits, spaces or _ . - (no space at the start or end)',
     'stg.download': 'Download', 'stg.upload': 'Send', 'stg.verify': 'Check', 'stg.write': 'Write · reboot', 'stg.done': 'Done',
     'sw.verifying': 'The adapter is checking and preparing the image', 'sw.writing': 'Writing the firmware — the adapter’s Wi‑Fi is off for about a minute; this page waits for it',
@@ -28,10 +28,10 @@
     'cp.res': 'Resolution', 'cp.auto': 'Auto', 'cp.res_hint': 'HD 1376×1072, SD 800×800, Auto follows the Tesla page. The Tesla page can override this per session.',
     'cp.icon': 'Car icon', 'cp.btnet': 'BT modem', 'on': 'On', 'off': 'Off',
     'wifi.channel': 'Channel', 'wifi.rec': 'recommended', 'wifi.channel_hint': 'Changing the channel reboots the adapter; your phone reconnects by itself. 36–48 and 149–161 are 5 GHz at 40 MHz (recommended), 165 is 5 GHz at 20 MHz, 6 is 2.4 GHz.',
-    'wifi.psk': 'Password', 'wifi.psk_hint': '8–11 characters (letters, digits, ! @ # $ ^ * ( ) _ - . , : ; ? ~). The adapter reboots; the iPhone and the Tesla must rejoin with the new password.',
+    'wifi.psk': 'Password', 'wifi.psk_hint': '8–11 characters (letters, digits, ! @ # $ ^ * ( ) _ - . , : ; ? ~). The adapter reboots; the phone and the Tesla must rejoin with the new password.',
     'wifi.noedit': 'No saved settings file yet — set a password once from the Tesla screen (Wi‑Fi page), then it can be changed here.',
     'save': 'Save', 'show': 'Show', 'hide': 'Hide', 'ok': 'OK', 'cancel': 'Cancel',
-    'sec.system': 'System', 'sys.reboot': 'Reboot', 'sys.ui': 'CarPlay screen', 'sys.ui_hint': 'The new UI is the default. Switching reboots the adapter.', 'sys.ui_rust': 'New UI', 'sys.ui_stock': 'Vendor UI', 'q.ui': 'Switch the CarPlay screen and reboot?', 'sys.usb': 'USB console', 'sys.usb_hint': 'Root shell on the USB-C port for a laptop (tools/usbserial.py). Keep it off in the car.', 'sys.usb_on': 'On', 'sys.usb_off': 'Off', 'sys.log': 'Download log', 'sys.reset': 'Factory reset', 'sys.diag': 'Diagnostics',
+    'sec.system': 'System', 'sys.reboot': 'Reboot', 'sys.ui': 'Car screen UI', 'sys.ui_hint': 'The new UI is the default. Switching reboots the adapter.', 'sys.ui_rust': 'New UI', 'sys.ui_stock': 'Vendor UI', 'q.ui': 'Switch the car screen UI and reboot?', 'sys.usb': 'USB console', 'sys.usb_hint': 'Root shell on the USB-C port for a laptop (tools/usbserial.py). Keep it off in the car.', 'sys.usb_on': 'On', 'sys.usb_off': 'Off', 'sys.log': 'Download log', 'sys.reset': 'Factory reset', 'sys.diag': 'Diagnostics',
     'sec.software': 'Software', 'sw.current': 'Installed',
     'sw.check': 'Check for updates', 'sw.upload': 'Install from file', 'sw.install': 'Download and install',
     'sw.latest': 'Your software is up to date', 'sw.new': 'New version available', 'sw.checking': 'Checking…', 'sw.check_fail': 'Could not reach the update server',
@@ -42,11 +42,12 @@
     'q.wifi': 'Change the Wi‑Fi password to “{psk}”? The adapter reboots and the car and phone must join with the new password.',
     'msg.rebooting': 'Rebooting… this page reconnects by itself', 'msg.back': 'Adapter is back online', 'msg.offline': 'Adapter not reachable — join its Wi‑Fi',
     'msg.saved': 'Saved', 'msg.fail': 'Failed', 'msg.reset': 'Resetting… the hotspot name and password return to their defaults',
-    'msg.psk_short': 'Password must be 8–11 characters', 'msg.psk_chars': 'Unsupported character in password'
+    'msg.psk_short': 'Password must be 8–11 characters', 'msg.psk_chars': 'Unsupported character in password', 'msg.ok': 'Done',
+    'sec.phone': 'CarPlay · Android Auto', 'link.go': 'Open phone screen', 'link.hint': 'Phone screen page on this adapter (port 8080): open it from the car browser or any device on the hotspot.'
   };
   T.ko = {
     'cp.name': '기기 이름', 'cp.name_now': '현재: 블루투스 {bt} · CarPlay {car}',
-    'cp.name_hint': 'iPhone 블루투스 목록과 CarPlay 차량 이름으로 표시됩니다. 영문·숫자·공백·_ . - 최대 12자. 저장하면 어댑터가 재부팅되며, Wi‑Fi 네트워크 이름은 그대로입니다.',
+    'cp.name_hint': '휴대폰 Bluetooth 목록과 CarPlay 차량 이름으로 표시됩니다. 영문·숫자·공백·_ . - 최대 12자. 저장하면 어댑터가 재부팅되며, Wi‑Fi 네트워크 이름은 그대로입니다.',
     'q.name': '어댑터 이름을 “{name}”(으)로 바꿀까요? 어댑터가 재부팅됩니다.', 'msg.name_chars': '영문·숫자·공백·_ . - 로 1–12자 (앞뒤 공백 불가)',
     'stg.download': '다운로드', 'stg.upload': '전송', 'stg.verify': '검사', 'stg.write': '쓰기 · 재부팅', 'stg.done': '완료',
     'sw.verifying': '어댑터가 이미지를 검사하고 준비하는 중', 'sw.writing': '펌웨어 쓰는 중 — 어댑터 Wi‑Fi가 1분쯤 꺼집니다. 이 페이지가 다시 연결될 때까지 기다립니다',
@@ -56,10 +57,10 @@
     'cp.res': '해상도', 'cp.auto': '자동', 'cp.res_hint': 'HD 1376×1072, SD 800×800, 자동은 테슬라 페이지를 따릅니다. 테슬라 페이지에서 세션마다 덮어쓸 수 있습니다.',
     'cp.icon': '차량 아이콘', 'cp.btnet': 'BT 모뎀', 'on': '켬', 'off': '끔',
     'wifi.channel': '채널', 'wifi.rec': '권장', 'wifi.channel_hint': '채널을 바꾸면 어댑터가 재부팅되고 폰이 자동으로 다시 접속합니다. 36–48, 149–161은 5 GHz 40 MHz(권장), 165는 5 GHz 20 MHz, 6은 2.4 GHz입니다.',
-    'wifi.psk': '비밀번호', 'wifi.psk_hint': '8–11자(영문, 숫자, ! @ # $ ^ * ( ) _ - . , : ; ? ~). 어댑터가 재부팅되며 iPhone과 테슬라가 새 비밀번호로 다시 접속해야 합니다.',
+    'wifi.psk': '비밀번호', 'wifi.psk_hint': '8–11자(영문, 숫자, ! @ # $ ^ * ( ) _ - . , : ; ? ~). 어댑터가 재부팅되며 휴대폰과 테슬라가 새 비밀번호로 다시 접속해야 합니다.',
     'wifi.noedit': '저장된 설정 파일이 아직 없습니다 — 테슬라 화면(Wi‑Fi 페이지)에서 비밀번호를 한 번 설정하면 여기서도 바꿀 수 있습니다.',
     'save': '저장', 'show': '보기', 'hide': '숨기기', 'ok': '확인', 'cancel': '취소',
-    'sec.system': '시스템', 'sys.reboot': '재부팅', 'sys.ui': 'CarPlay 화면', 'sys.ui_hint': '새 UI가 기본입니다. 전환하면 어댑터가 재부팅됩니다.', 'sys.ui_rust': '새 UI', 'sys.ui_stock': '제조사 UI', 'q.ui': 'CarPlay 화면을 전환하고 재부팅할까요?', 'sys.usb': 'USB 콘솔', 'sys.usb_hint': 'USB-C 포트로 노트북에 루트 셸 제공 (tools/usbserial.py). 차에서는 꺼두세요.', 'sys.usb_on': '켜기', 'sys.usb_off': '끄기', 'sys.log': '로그 다운로드', 'sys.reset': '공장 초기화', 'sys.diag': '진단 정보',
+    'sec.system': '시스템', 'sys.reboot': '재부팅', 'sys.ui': '차량 화면 UI', 'sys.ui_hint': '새 UI가 기본입니다. 전환하면 어댑터가 재부팅됩니다.', 'sys.ui_rust': '새 UI', 'sys.ui_stock': '제조사 UI', 'q.ui': '차량 화면 UI를 전환하고 재부팅할까요?', 'sys.usb': 'USB 콘솔', 'sys.usb_hint': 'USB-C 포트로 노트북에 루트 셸 제공 (tools/usbserial.py). 차에서는 꺼두세요.', 'sys.usb_on': '켜기', 'sys.usb_off': '끄기', 'sys.log': '로그 다운로드', 'sys.reset': '공장 초기화', 'sys.diag': '진단 정보',
     'sec.software': '소프트웨어', 'sw.current': '설치된 버전',
     'sw.check': '업데이트 확인', 'sw.upload': '파일로 설치', 'sw.install': '다운로드 후 설치',
     'sw.latest': '최신 버전입니다', 'sw.new': '새 버전이 있습니다', 'sw.checking': '확인 중…', 'sw.check_fail': '업데이트 서버에 연결할 수 없습니다',
@@ -70,11 +71,12 @@
     'q.wifi': 'Wi‑Fi 비밀번호를 “{psk}”(으)로 바꿀까요? 어댑터가 재부팅되고 차량과 폰을 새 비밀번호로 다시 연결해야 합니다.',
     'msg.rebooting': '재부팅 중… 이 페이지가 자동으로 다시 연결됩니다', 'msg.back': '어댑터가 다시 켜졌습니다', 'msg.offline': '어댑터에 연결할 수 없습니다 — 어댑터 Wi‑Fi에 접속하세요',
     'msg.saved': '저장됨', 'msg.fail': '실패', 'msg.reset': '초기화 중… 핫스팟 이름과 비밀번호가 기본값으로 돌아갑니다',
-    'msg.psk_short': '비밀번호는 8–11자여야 합니다', 'msg.psk_chars': '비밀번호에 쓸 수 없는 문자가 있습니다'
+    'msg.psk_short': '비밀번호는 8–11자여야 합니다', 'msg.psk_chars': '비밀번호에 쓸 수 없는 문자가 있습니다', 'msg.ok': '완료',
+    'sec.phone': 'CarPlay · Android Auto', 'link.go': '휴대폰 화면 열기', 'link.hint': '이 어댑터의 휴대폰 화면 페이지(포트 8080): 차량 브라우저나 핫스팟의 다른 기기에서 여세요.'
   };
   T.ja = {
     'cp.name': 'デバイス名', 'cp.name_now': '現在: Bluetooth {bt} · CarPlay {car}',
-    'cp.name_hint': 'iPhone の Bluetooth 一覧と CarPlay の車名として表示されます。英数字・スペース・_ . - で 12 文字まで。保存するとアダプターが再起動します。Wi‑Fi ネットワーク名は変わりません。',
+    'cp.name_hint': 'スマートフォンの Bluetooth 一覧と CarPlay の車名として表示されます。英数字・スペース・_ . - で 12 文字まで。保存するとアダプターが再起動します。Wi‑Fi ネットワーク名は変わりません。',
     'q.name': 'アダプター名を「{name}」に変更しますか？ 再起動します。', 'msg.name_chars': '英数字・スペース・_ . - で 1〜12 文字（先頭と末尾のスペース不可）',
     'stg.download': 'ダウンロード', 'stg.upload': '転送', 'stg.verify': '検査', 'stg.write': '書き込み · 再起動', 'stg.done': '完了',
     'sw.verifying': 'アダプターがイメージを検査・準備しています', 'sw.writing': 'ファームウェアを書き込み中 — アダプターの Wi‑Fi が 1 分ほど切れます。このページは再接続を待ちます',
@@ -84,10 +86,10 @@
     'cp.res': '解像度', 'cp.auto': '自動', 'cp.res_hint': 'HD 1376×1072、SD 800×800、自動は Tesla ページに従います。Tesla ページ側でセッションごとに上書きできます。',
     'cp.icon': '車のアイコン', 'cp.btnet': 'BT モデム', 'on': 'オン', 'off': 'オフ',
     'wifi.channel': 'チャンネル', 'wifi.rec': '推奨', 'wifi.channel_hint': 'チャンネルを変更するとアダプターが再起動し、スマートフォンは自動で再接続します。36〜48 と 149〜161 は 5 GHz・40 MHz（推奨）、165 は 5 GHz・20 MHz、6 は 2.4 GHz です。',
-    'wifi.psk': 'パスワード', 'wifi.psk_hint': '8〜11 文字（英数字と ! @ # $ ^ * ( ) _ - . , : ; ? ~）。アダプターが再起動し、iPhone と Tesla は新しいパスワードで接続し直す必要があります。',
+    'wifi.psk': 'パスワード', 'wifi.psk_hint': '8〜11 文字（英数字と ! @ # $ ^ * ( ) _ - . , : ; ? ~）。アダプターが再起動し、スマートフォンと Tesla は新しいパスワードで接続し直す必要があります。',
     'wifi.noedit': '保存された設定ファイルがまだありません。Tesla 画面（Wi‑Fi ページ）で一度パスワードを設定すると、ここでも変更できます。',
     'save': '保存', 'show': '表示', 'hide': '隠す', 'ok': 'OK', 'cancel': 'キャンセル',
-    'sec.system': 'システム', 'sys.reboot': '再起動', 'sys.ui': 'CarPlay 画面', 'sys.ui_hint': '新しい UI が既定です。切り替えるとアダプターが再起動します。', 'sys.ui_rust': '新しい UI', 'sys.ui_stock': 'メーカー UI', 'q.ui': 'CarPlay 画面を切り替えて再起動しますか？', 'sys.usb': 'USB コンソール', 'sys.usb_hint': 'USB-C ポートでノート PC にルートシェルを提供 (tools/usbserial.py)。車内ではオフに。', 'sys.usb_on': 'オン', 'sys.usb_off': 'オフ', 'sys.log': 'ログをダウンロード', 'sys.reset': '初期化', 'sys.diag': '診断情報',
+    'sec.system': 'システム', 'sys.reboot': '再起動', 'sys.ui': '車の画面 UI', 'sys.ui_hint': '新しい UI が既定です。切り替えるとアダプターが再起動します。', 'sys.ui_rust': '新しい UI', 'sys.ui_stock': 'メーカー UI', 'q.ui': '車の画面 UI を切り替えて再起動しますか？', 'sys.usb': 'USB コンソール', 'sys.usb_hint': 'USB-C ポートでノート PC にルートシェルを提供 (tools/usbserial.py)。車内ではオフに。', 'sys.usb_on': 'オン', 'sys.usb_off': 'オフ', 'sys.log': 'ログをダウンロード', 'sys.reset': '初期化', 'sys.diag': '診断情報',
     'sec.software': 'ソフトウェア', 'sw.current': 'インストール済み',
     'sw.check': '更新を確認', 'sw.upload': 'ファイルからインストール', 'sw.install': 'ダウンロードしてインストール',
     'sw.latest': '最新の状態です', 'sw.new': '新しいバージョンがあります', 'sw.checking': '確認中…', 'sw.check_fail': '更新サーバーに接続できません',
@@ -98,72 +100,49 @@
     'q.wifi': 'Wi‑Fi パスワードを「{psk}」に変更しますか？ アダプターが再起動し、車とスマートフォンは新しいパスワードで接続し直す必要があります。',
     'msg.rebooting': '再起動中… このページは自動で再接続します', 'msg.back': 'アダプターがオンラインに戻りました', 'msg.offline': 'アダプターに接続できません — アダプターの Wi‑Fi に接続してください',
     'msg.saved': '保存しました', 'msg.fail': '失敗', 'msg.reset': '初期化中… ホットスポット名とパスワードは既定値に戻ります',
-    'msg.psk_short': 'パスワードは 8〜11 文字です', 'msg.psk_chars': 'パスワードに使用できない文字があります'
+    'msg.psk_short': 'パスワードは 8〜11 文字です', 'msg.psk_chars': 'パスワードに使用できない文字があります', 'msg.ok': '完了',
+    'sec.phone': 'CarPlay · Android Auto', 'link.go': 'スマートフォン画面を開く', 'link.hint': 'このアダプターのスマートフォン画面ページ（ポート 8080）：車のブラウザーやホットスポット上の端末から開きます。'
   };
-  T['zh-CN'] = {
-    'cp.name': '设备名称', 'cp.name_now': '当前：蓝牙 {bt} · CarPlay {car}',
-    'cp.name_hint': '显示在 iPhone 的蓝牙列表和 CarPlay 车辆名称中。最多 12 个字母、数字、空格及 _ . -。保存后适配器会重启，Wi‑Fi 网络名称不变。',
-    'q.name': '将适配器名称改为“{name}”？适配器会重启。', 'msg.name_chars': '1–12 个字母、数字、空格或 _ . -（首尾不能是空格）',
-    'stg.download': '下载', 'stg.upload': '传输', 'stg.verify': '校验', 'stg.write': '写入 · 重启', 'stg.done': '完成',
-    'sw.verifying': '适配器正在校验并准备镜像', 'sw.writing': '正在写入固件 — 适配器的 Wi‑Fi 会关闭约一分钟，本页面会等待其恢复',
-    'sw.elapsed': '已用 {t}', 'sw.left': '约剩 {t}', 'sw.same': '适配器以旧版本重新启动',
-    'sec.status': '状态', 'st.wifi': 'Wi‑Fi 网络', 'st.channel': '信道', 'st.fw': '固件', 'st.hw': '硬件',
-    'st.uptime': '运行时间', 'st.mem': '内存占用', 'st.cpu': 'CPU', 'st.clients': '已连接设备',
-    'cp.res': '分辨率', 'cp.auto': '自动', 'cp.res_hint': 'HD 1376×1072，SD 800×800，自动跟随 Tesla 页面。Tesla 页面可按会话覆盖此设置。',
-    'cp.icon': '车辆图标', 'cp.btnet': 'BT 调制解调器', 'on': '开', 'off': '关',
-    'wifi.channel': '信道', 'wifi.rec': '推荐', 'wifi.channel_hint': '更改信道会重启适配器，手机会自动重新连接。36–48 和 149–161 为 5 GHz、40 MHz（推荐），165 为 5 GHz、20 MHz，6 为 2.4 GHz。',
-    'wifi.psk': '密码', 'wifi.psk_hint': '8–11 个字符（字母、数字、! @ # $ ^ * ( ) _ - . , : ; ? ~）。适配器会重启，iPhone 和 Tesla 需用新密码重新连接。',
-    'wifi.noedit': '尚无已保存的设置文件 — 先在 Tesla 屏幕（Wi‑Fi 页面）设置一次密码，之后即可在此修改。',
-    'save': '保存', 'show': '显示', 'hide': '隐藏', 'ok': '确定', 'cancel': '取消',
-    'sec.system': '系统', 'sys.reboot': '重启', 'sys.ui': 'CarPlay 画面', 'sys.ui_hint': '新界面为默认。切换会重启适配器。', 'sys.ui_rust': '新界面', 'sys.ui_stock': '原厂界面', 'q.ui': '切换 CarPlay 画面并重启？', 'sys.usb': 'USB 控制台', 'sys.usb_hint': '通过 USB-C 口向笔记本提供 root shell (tools/usbserial.py)。车内请关闭。', 'sys.usb_on': '开', 'sys.usb_off': '关', 'sys.log': '下载日志', 'sys.reset': '恢复出厂设置', 'sys.diag': '诊断信息',
-    'sec.software': '软件', 'sw.current': '已安装',
-    'sw.check': '检查更新', 'sw.upload': '从文件安装', 'sw.install': '下载并安装',
-    'sw.latest': '已是最新版本', 'sw.new': '有新版本', 'sw.checking': '检查中…', 'sw.check_fail': '无法连接更新服务器',
-    'sw.downloading': '下载中…', 'sw.uploading': '正在传输到适配器…', 'sw.installing': '安装中 — 适配器会重启两次，请保持供电',
-    'sw.done': '更新完成', 'sw.fail': '更新失败', 'sw.rejected': '适配器拒绝了该文件',
-    'q.reboot': '现在重启适配器？', 'q.reset': '重置所有设置？\n蓝牙配对和 Wi‑Fi 密码将被清除，适配器将重启。',
-    'q.channel': '将热点切换到信道 {ch}？', 'q.install': '安装版本 {v}？',
-    'q.wifi': '将 Wi‑Fi 密码改为“{psk}”？适配器会重启，车辆和手机需用新密码重新连接。',
-    'msg.rebooting': '重启中… 本页面会自动重新连接', 'msg.back': '适配器已恢复在线', 'msg.offline': '无法连接适配器 — 请加入其 Wi‑Fi',
-    'msg.saved': '已保存', 'msg.fail': '失败', 'msg.reset': '重置中… 热点名称和密码恢复为默认值',
-    'msg.psk_short': '密码须为 8–11 个字符', 'msg.psk_chars': '密码包含不支持的字符'
+
+  T.ru = {
+    'cp.name': 'Имя устройства', 'cp.name_now': 'Сейчас: Bluetooth {bt} · CarPlay {car}',
+    'cp.name_hint': 'Показывается в списке Bluetooth телефона и как имя машины в CarPlay. До 12 латинских букв, цифр, пробелов и _ . -. Адаптер перезагрузится; имя сети Wi‑Fi не изменится.',
+    'q.name': 'Переименовать адаптер в «{name}»? Он перезагрузится.', 'msg.name_chars': 'Допустимо 1–12 латинских букв, цифр, пробелов или _ . - (без пробела в начале и в конце)',
+    'stg.download': 'Загрузка', 'stg.upload': 'Передача', 'stg.verify': 'Проверка', 'stg.write': 'Запись · перезагрузка', 'stg.done': 'Готово',
+    'sw.verifying': 'Адаптер проверяет и готовит образ', 'sw.writing': 'Запись прошивки — Wi‑Fi адаптера отключится примерно на минуту; страница дождётся его',
+    'sw.elapsed': 'Прошло {t}', 'sw.left': 'осталось около {t}', 'sw.same': 'Адаптер вернулся со старой версией',
+    'sec.status': 'Состояние', 'st.wifi': 'Сеть Wi‑Fi', 'st.channel': 'Канал', 'st.fw': 'Прошивка', 'st.hw': 'Оборудование',
+    'st.uptime': 'Время работы', 'st.mem': 'Занято памяти', 'st.cpu': 'CPU', 'st.clients': 'Подключённые устройства',
+    'cp.res': 'Разрешение', 'cp.auto': 'Авто', 'cp.res_hint': 'HD 1376×1072, SD 800×800, «Авто» следует за страницей Tesla. Страница Tesla может переопределить размер для своей сессии.',
+    'cp.icon': 'Значок машины', 'cp.btnet': 'BT-модем', 'on': 'Вкл.', 'off': 'Выкл.',
+    'wifi.channel': 'Канал', 'wifi.rec': 'рекомендуется', 'wifi.channel_hint': 'Смена канала перезагружает адаптер; телефон переподключится сам. 36–48 и 149–161 — 5 ГГц с шириной 40 МГц (рекомендуется), 165 — 5 ГГц 20 МГц, 6 — 2,4 ГГц.',
+    'wifi.psk': 'Пароль', 'wifi.psk_hint': '8–11 символов (латинские буквы, цифры, ! @ # $ ^ * ( ) _ - . , : ; ? ~). Адаптер перезагрузится; телефону и Tesla нужно будет подключиться с новым паролем.',
+    'wifi.noedit': 'Файла настроек ещё нет — один раз задайте пароль с экрана Tesla (раздел Wi‑Fi), после этого его можно менять здесь.',
+    'save': 'Сохранить', 'show': 'Показать', 'hide': 'Скрыть', 'ok': 'ОК', 'cancel': 'Отмена',
+    'sec.system': 'Система', 'sys.reboot': 'Перезагрузить', 'sys.ui': 'Интерфейс в машине', 'sys.ui_hint': 'Новый интерфейс используется по умолчанию. Переключение перезагружает адаптер.', 'sys.ui_rust': 'Новый', 'sys.ui_stock': 'Заводской', 'q.ui': 'Переключить интерфейс в машине и перезагрузить?', 'sys.usb': 'USB-консоль', 'sys.usb_hint': 'Root-доступ через порт USB-C для ноутбука (tools/usbserial.py). В машине держите выключенной.', 'sys.usb_on': 'Вкл.', 'sys.usb_off': 'Выкл.', 'sys.log': 'Скачать журнал', 'sys.reset': 'Сброс настроек', 'sys.diag': 'Диагностика',
+    'sec.software': 'Программа', 'sw.current': 'Установлена',
+    'sw.check': 'Проверить обновления', 'sw.upload': 'Установить из файла', 'sw.install': 'Скачать и установить',
+    'sw.latest': 'Установлена последняя версия', 'sw.new': 'Доступна новая версия', 'sw.checking': 'Проверка…', 'sw.check_fail': 'Сервер обновлений недоступен',
+    'sw.downloading': 'Загрузка…', 'sw.uploading': 'Передача на адаптер…', 'sw.installing': 'Установка — адаптер дважды перезагрузится, не отключайте питание',
+    'sw.done': 'Обновление завершено', 'sw.fail': 'Обновление не удалось', 'sw.rejected': 'Адаптер отклонил файл',
+    'q.reboot': 'Перезагрузить адаптер сейчас?', 'q.reset': 'Сбросить все настройки?\nСопряжения Bluetooth и пароль Wi‑Fi будут удалены, адаптер перезагрузится.',
+    'q.channel': 'Переключить точку доступа на канал {ch}?', 'q.install': 'Установить версию {v}?',
+    'q.wifi': 'Сменить пароль Wi‑Fi на «{psk}»? Адаптер перезагрузится, машине и телефону нужно будет подключиться с новым паролем.',
+    'msg.rebooting': 'Перезагрузка… страница переподключится сама', 'msg.back': 'Адаптер снова в сети', 'msg.offline': 'Адаптер недоступен — подключитесь к его Wi‑Fi',
+    'msg.saved': 'Сохранено', 'msg.fail': 'Ошибка', 'msg.reset': 'Сброс… имя и пароль точки доступа вернутся к заводским',
+    'msg.psk_short': 'Пароль должен быть от 8 до 11 символов', 'msg.psk_chars': 'Недопустимый символ в пароле', 'msg.ok': 'Готово',
+    'sec.phone': 'CarPlay · Android Auto', 'link.go': 'Открыть экран телефона', 'link.hint': 'Страница экрана телефона на этом адаптере (порт 8080): откройте её в браузере машины или на любом устройстве в точке доступа.'
   };
-  T['zh-TW'] = {
-    'cp.name': '裝置名稱', 'cp.name_now': '目前：藍牙 {bt} · CarPlay {car}',
-    'cp.name_hint': '顯示在 iPhone 的藍牙清單與 CarPlay 車輛名稱中。最多 12 個字母、數字、空格及 _ . -。儲存後轉接器會重新啟動，Wi‑Fi 網路名稱不變。',
-    'q.name': '將轉接器名稱改為「{name}」？轉接器會重新啟動。', 'msg.name_chars': '1–12 個字母、數字、空格或 _ . -（開頭與結尾不能是空格）',
-    'stg.download': '下載', 'stg.upload': '傳輸', 'stg.verify': '檢查', 'stg.write': '寫入 · 重新啟動', 'stg.done': '完成',
-    'sw.verifying': '轉接器正在檢查並準備映像檔', 'sw.writing': '正在寫入韌體 — 轉接器的 Wi‑Fi 會關閉約一分鐘，本頁面會等待其恢復',
-    'sw.elapsed': '已過 {t}', 'sw.left': '約剩 {t}', 'sw.same': '轉接器以舊版本重新啟動',
-    'sec.status': '狀態', 'st.wifi': 'Wi‑Fi 網路', 'st.channel': '頻道', 'st.fw': '韌體', 'st.hw': '硬體',
-    'st.uptime': '運作時間', 'st.mem': '記憶體使用', 'st.cpu': 'CPU', 'st.clients': '已連線裝置',
-    'cp.res': '解析度', 'cp.auto': '自動', 'cp.res_hint': 'HD 1376×1072，SD 800×800，自動跟隨 Tesla 頁面。Tesla 頁面可依工作階段覆寫此設定。',
-    'cp.icon': '車輛圖示', 'cp.btnet': 'BT 數據機', 'on': '開', 'off': '關',
-    'wifi.channel': '頻道', 'wifi.rec': '建議', 'wifi.channel_hint': '更改頻道會重新啟動轉接器，手機會自動重新連線。36–48 與 149–161 為 5 GHz、40 MHz（建議），165 為 5 GHz、20 MHz，6 為 2.4 GHz。',
-    'wifi.psk': '密碼', 'wifi.psk_hint': '8–11 個字元（字母、數字、! @ # $ ^ * ( ) _ - . , : ; ? ~）。轉接器會重新啟動，iPhone 與 Tesla 需以新密碼重新連線。',
-    'wifi.noedit': '尚無已儲存的設定檔 — 先在 Tesla 螢幕（Wi‑Fi 頁面）設定一次密碼，之後即可在此修改。',
-    'save': '儲存', 'show': '顯示', 'hide': '隱藏', 'ok': '確定', 'cancel': '取消',
-    'sec.system': '系統', 'sys.reboot': '重新啟動', 'sys.ui': 'CarPlay 畫面', 'sys.ui_hint': '新介面為預設。切換會重新啟動轉接器。', 'sys.ui_rust': '新介面', 'sys.ui_stock': '原廠介面', 'q.ui': '切換 CarPlay 畫面並重新啟動？', 'sys.usb': 'USB 主控台', 'sys.usb_hint': '透過 USB-C 連接埠提供筆電 root shell (tools/usbserial.py)。車內請關閉。', 'sys.usb_on': '開', 'sys.usb_off': '關', 'sys.log': '下載記錄', 'sys.reset': '恢復原廠設定', 'sys.diag': '診斷資訊',
-    'sec.software': '軟體', 'sw.current': '已安裝',
-    'sw.check': '檢查更新', 'sw.upload': '從檔案安裝', 'sw.install': '下載並安裝',
-    'sw.latest': '已是最新版本', 'sw.new': '有新版本', 'sw.checking': '檢查中…', 'sw.check_fail': '無法連線更新伺服器',
-    'sw.downloading': '下載中…', 'sw.uploading': '正在傳輸到轉接器…', 'sw.installing': '安裝中 — 轉接器會重新啟動兩次，請保持供電',
-    'sw.done': '更新完成', 'sw.fail': '更新失敗', 'sw.rejected': '轉接器拒絕了該檔案',
-    'q.reboot': '現在重新啟動轉接器？', 'q.reset': '重設所有設定？\n藍牙配對與 Wi‑Fi 密碼將被清除，轉接器將重新啟動。',
-    'q.channel': '將熱點切換到頻道 {ch}？', 'q.install': '安裝版本 {v}？',
-    'q.wifi': '將 Wi‑Fi 密碼改為「{psk}」？轉接器會重新啟動，車輛和手機需以新密碼重新連線。',
-    'msg.rebooting': '重新啟動中… 本頁面會自動重新連線', 'msg.back': '轉接器已恢復連線', 'msg.offline': '無法連線轉接器 — 請加入其 Wi‑Fi',
-    'msg.saved': '已儲存', 'msg.fail': '失敗', 'msg.reset': '重設中… 熱點名稱與密碼恢復為預設值',
-    'msg.psk_short': '密碼須為 8–11 個字元', 'msg.psk_chars': '密碼包含不支援的字元'
-  };
+  
+  
 
   var lang = 'en';
   function pickLang(pref) {
     if (pref && pref !== 'auto' && T[pref]) return pref;
     var n = (navigator.language || 'en').toLowerCase();
+    if (n.indexOf('ru') === 0) return 'ru';
     if (n.indexOf('ko') === 0) return 'ko';
     if (n.indexOf('ja') === 0) return 'ja';
-    if (n.indexOf('zh') === 0) return (/tw|hk|mo|hant/.test(n)) ? 'zh-TW' : 'zh-CN';
     return 'en';
   }
   function t(k, vars) {

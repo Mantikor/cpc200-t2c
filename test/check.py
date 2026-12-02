@@ -31,7 +31,7 @@ tables = {}
 for m in re.finditer(r"T(?:\.(\w+)|\['([\w-]+)'\])\s*=\s*\{(.*?)\n  \};", i18n, re.S):
     name = m.group(1) or m.group(2)
     tables[name] = set(re.findall(r"'([a-z]+\.[a-z0-9_]+)':", m.group(3)))
-check(set(tables) == {'en', 'ko', 'ja', 'zh-CN', 'zh-TW'}, 'five language tables present: ' + ', '.join(sorted(tables)))
+check(set(tables) == {'en', 'ru', 'ko', 'ja'}, 'four language tables present: ' + ', '.join(sorted(tables)))
 en = tables.get('en', set())
 for name, keys in tables.items():
     diff = sorted(en ^ keys)
@@ -63,7 +63,7 @@ ota_js = open(os.path.join(OTA, 'js', 'ota.js'), encoding='utf-8').read()
 ota_tables = {}
 for m in re.finditer(r"T(?:\.(\w+)|\['([\w-]+)'\])\s*=\s*\{(.*?)\n  \};", ota_js, re.S):
     ota_tables[m.group(1) or m.group(2)] = set(re.findall(r"'([a-z]+(?:\.[a-z0-9_]+)?)':", m.group(3)))
-check(set(ota_tables) == {'en', 'ko', 'ja', 'zh-CN', 'zh-TW'}, 'ota-www: five language tables: ' + ', '.join(sorted(ota_tables)))
+check(set(ota_tables) == {'en', 'ru', 'ko', 'ja'}, 'ota-www: four language tables: ' + ', '.join(sorted(ota_tables)))
 ota_en = ota_tables.get('en', set())
 for name, keys in ota_tables.items():
     diff = sorted(ota_en ^ keys)

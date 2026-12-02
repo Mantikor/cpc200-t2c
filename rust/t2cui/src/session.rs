@@ -476,7 +476,7 @@ impl Session {
             Event::LinkUp => {
                 // PHONE_CONNECT (type 3) never fired on the adapter; the established link is the phone
                 let name = self.gocsdk.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|g| g.phone_name.lock().unwrap_or_else(|e| e.into_inner()).clone()).unwrap_or_default();
-                self.set_phone(true, if name.is_empty() { "iPhone" } else { &name });
+                self.set_phone(true, if name.is_empty() { "Phone" } else { &name });
                 self.set_link(1);
             }
             Event::LinkDown => {
