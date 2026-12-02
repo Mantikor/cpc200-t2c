@@ -30,6 +30,8 @@ use std::time::{Duration, Instant};
 use crate::log::Logger;
 
 pub const DEV: &str = "/dev/goc_serial";
+/// Longest line taken from gocsdk (its longest replies, the paired list `MX`, are ~100 bytes).
+const MAX_LINE: usize = 1024;
 
 /// musl/ARM `struct termios`: 4 flag words, c_line, c_cc[32], two speeds (60 bytes).
 #[repr(C)]
@@ -157,13 +159,19 @@ impl Gocsdk {
             self.log.log("gocsdk: port open (raw)");
             self.send("AT#P0");
             let mut r = BufReader::new(f);
-            let mut buf = String::new();
+            let mut buf: Vec<u8> = Vec::with_capacity(256);
             loop {
                 buf.clear();
-                match r.read_line(&mut buf) {
+                // Bytes, not read_line: gocsdk passes phone names through as it gets them (a CJK
+                // or Cyrillic name cut mid-character is not UTF-8), and read_line's InvalidData
+                // would close and reopen the port every time. Capped: a line without '\n' must
+                // not grow without bound; an overlong one is cut and its rest read as the next.
+                use std::io::Read;
+                match (&mut r).take(MAX_LINE as u64).read_until(b'\n', &mut buf) {
                     Ok(0) => break,
                     Ok(_) => {
-                        let line = buf.trim_end_matches(['\r', '\n']).trim_start_matches(['\r', '\n']).to_string();
+                        let text = String::from_utf8_lossy(&buf);
+                        let line = text.trim_end_matches(['\r', '\n']).trim_start_matches(['\r', '\n']).to_string();
                         if !line.is_empty() {
                             self.on_line(&line);
                         }
@@ -183,11 +191,15 @@ impl Gocsdk {
     fn on_line(&self, line: &str) {
         let n = self.lines.fetch_add(1, Ordering::Relaxed) + 1;
         *self.last_line.lock().unwrap_or_else(|e| e.into_inner()) = line.to_string();
-        let code = &line[..line.len().min(2)];
+        // the reply code is two ASCII letters; anything else (a line starting with a multibyte
+        // character) must not be byte-sliced -- that panics, and panic = abort ends t2cui
+        let code = line.get(..2).unwrap_or(line);
         let arg = line.get(2..).unwrap_or("");
         {
             let mut c = self.counts.lock().unwrap_or_else(|e| e.into_inner());
-            *c.entry(code.to_string()).or_insert(0) += 1;
+            // health counters: garbage codes must not grow the map without bound
+            let key = if c.len() < 64 || c.contains_key(code) { code } else { "??" };
+            *c.entry(key.to_string()).or_insert(0) += 1;
         }
         // flood guard: more than 300 lines/s means the protocol is out of step (an unanswered
         // report); stop talking and say so once, instead of filling the log

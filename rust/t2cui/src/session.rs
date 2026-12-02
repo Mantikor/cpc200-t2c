@@ -4,7 +4,7 @@
 //! `mock::MockBackend` replays a file on the Mac so the page tests run without an adapter.
 
 use std::collections::VecDeque;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, Sender, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -561,6 +561,16 @@ impl Session {
         }
     }
 
+    /// The backend dropped video units while the pump was behind: every page's stream has a gap,
+    /// so all of them wait for the next IDR, which we ask the phone for.
+    fn after_unit_drop(&self) {
+        self.note("event pump behind: video units dropped, waiting for a key frame".to_string());
+        for c in self.clients() {
+            c.need_idr.store(true, Ordering::Relaxed);
+        }
+        self.request_keyframe(false);
+    }
+
     /// Video fan-out (event-pump thread): never blocks. A page whose queue is full loses the unit
     /// and waits for the next IDR (drop-until-IDR), which we ask the phone for. A page that is
     /// (re)starting gets the cached SPS/PPS glued in front of its first IDR when the unit lacks
@@ -1081,6 +1091,11 @@ impl Session {
     }
 
     pub fn health_json(&self) -> String {
+        // Lock order everywhere: cfg before st (params, ensure_picture, init_json). Everything
+        // that takes another lock is read before st, so st is held alone.
+        let mode = self.cfg.lock().unwrap_or_else(|e| e.into_inner()).mode();
+        let bt = self.gocsdk.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|g| g.health_json()).unwrap_or_else(|| "null".into());
+        let picture = self.picture.health_json();
         let st = self.st.lock().unwrap_or_else(|e| e.into_inner());
         let pages: Vec<String> = st
             .clients
@@ -1088,15 +1103,34 @@ impl Session {
             .map(|c| format!("{{\"id\": {}, \"peer\": {}, \"video\": {}, \"pong\": {}, \"dropped\": {}, \"current\": {}}}", c.id, p::js(&c.peer), c.video.load(Ordering::Relaxed), c.pong.load(Ordering::Relaxed), c.dropped.load(Ordering::Relaxed), st.current == Some(c.id)))
             .collect();
         let recent: Vec<String> = st.recent.iter().map(|s| p::js(s)).collect();
-        let bt = self.gocsdk.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|g| g.health_json()).unwrap_or_else(|| "null".into());
         format!(
             "{{\"gocsdk\": {}, \"picture\": {}, \"mode\": {}, \"up\": {}, \"link\": {}, \"phone\": {}, \"phone_name\": {}, \"video\": [{}, {}], \"units\": {}, \"bytes\": {}, \"keyreqs\": {}, \"app\": {}, \"session\": {}, \"override\": {}, \"pages\": [{}], \"recent\": [{}]}}",
-            bt, self.picture.health_json(), self.cfg.lock().unwrap_or_else(|e| e.into_inner()).mode(), self.started.elapsed().as_secs(), st.link, st.phone, p::js(&st.phone_name), st.video.0, st.video.1, self.units.load(Ordering::Relaxed), self.bytes.load(Ordering::Relaxed), self.keyreqs.load(Ordering::Relaxed), p::js(&st.app_version),
+            bt, picture, mode, self.started.elapsed().as_secs(), st.link, st.phone, p::js(&st.phone_name), st.video.0, st.video.1, self.units.load(Ordering::Relaxed), self.bytes.load(Ordering::Relaxed), self.keyreqs.load(Ordering::Relaxed), p::js(&st.app_version),
             st.running.as_ref().map(|r| format!("\"{}x{}\"", r.w, r.h)).unwrap_or_else(|| "null".into()),
             st.override_.map(|o| format!("\"{}x{}\"", o.w, o.h)).unwrap_or_else(|| "null".into()),
             pages.join(", "), recent.join(", ")
         )
     }
+}
+
+/// Video units sent by the backend and not yet taken by the pump. The channel itself is unbounded
+/// (control events must never be lost); video is what can pile up when the pump stalls (a slow
+/// MPP start in picture mode, a lock held too long), at the phone's bit rate until OOM. Past
+/// `MAX_QUEUED_UNITS` the backend drops units instead and sets `UNITS_DROPPED`; the pump then
+/// sends every page to drop-until-IDR and asks the phone for a key frame.
+pub static QUEUED_UNITS: AtomicUsize = AtomicUsize::new(0);
+pub static UNITS_DROPPED: AtomicBool = AtomicBool::new(false);
+/// About 4 s of video at 30 units/s.
+pub const MAX_QUEUED_UNITS: usize = 120;
+
+/// For the backend's send path: may this video unit be queued?
+pub fn admit_unit() -> bool {
+    if QUEUED_UNITS.fetch_add(1, Ordering::AcqRel) >= MAX_QUEUED_UNITS {
+        QUEUED_UNITS.fetch_sub(1, Ordering::AcqRel);
+        UNITS_DROPPED.store(true, Ordering::Release);
+        return false;
+    }
+    true
 }
 
 /// Backend → session event pump (a thread so the vendor callback only ever does a channel send).
@@ -1105,6 +1139,13 @@ pub fn pump(session: Arc<Session>, rx: Receiver<Event>) {
         .name("events".into())
         .spawn(move || {
             for ev in rx {
+                if matches!(ev, Event::Unit(_)) {
+                    // saturating: backends that do not count (the mock) leave it at 0
+                    let _ = QUEUED_UNITS.fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+                    if UNITS_DROPPED.swap(false, Ordering::AcqRel) {
+                        session.after_unit_drop();
+                    }
+                }
                 session.on_event(ev);
             }
         })

@@ -226,6 +226,18 @@ impl Picture {
         if !self.running() || unit.len() <= 5 {
             return;
         }
+        // Serialised with start/stop: a page switching picture -> video calls stop() from its
+        // WebSocket thread, and lylink_h264_process on a pipeline being torn down is a
+        // use-after-free inside the vendor MPP. try_lock: a start/stop in progress skips this
+        // unit instead of stalling the event pump behind it (the restart asks for an IDR anyway).
+        let _op = match self.op.try_lock() {
+            Ok(g) => g,
+            Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+            Err(std::sync::TryLockError::WouldBlock) => return,
+        };
+        if !self.running() {
+            return;
+        }
         if let Some(lib) = self.lib() {
             let rc = unsafe { (lib.process)(unit.as_ptr(), unit.len() as c_int) };
             if rc != 0 {

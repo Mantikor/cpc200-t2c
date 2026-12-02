@@ -6,7 +6,7 @@
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -23,10 +23,18 @@ struct Request {
     method: String,
     path: String,
     headers: Vec<(String, String)>,
+    /// read for every request but the firmware upload (see `is_firmware`)
+    #[allow(dead_code)]
     body: Vec<u8>,
+    /// Content-Length
+    body_len: usize,
 }
 
 impl Request {
+    fn is_firmware(&self) -> bool {
+        self.method == "POST" && self.path.split('?').next() == Some("/tsl/fw")
+    }
+
     fn header(&self, k: &str) -> Option<&str> {
         self.headers.iter().find(|(h, _)| h.eq_ignore_ascii_case(k)).map(|(_, v)| v.as_str())
     }
@@ -92,11 +100,45 @@ fn respond(w: &mut impl Write, code: u16, ctype: &str, body: &[u8], extra: &str)
     w.write_all(body)
 }
 
-fn read_request(r: &mut BufReader<TcpStream>) -> io::Result<Option<Request>> {
-    let mut line = String::new();
-    if r.read_line(&mut line)? == 0 {
+/// Request line + headers together; also the cap on any single line.
+const MAX_HEAD: usize = 16 * 1024;
+/// Body of any request but the firmware upload (the page sends none; this is slack).
+const MAX_BODY: usize = 64 * 1024;
+/// Firmware upload: streamed to the file, never held in memory.
+const MAX_FW: usize = 24 * 1024 * 1024;
+/// Concurrent connections (a car page holds 1-3: the WebSocket plus file fetches). One thread
+/// each; beyond this a client on the hotspot could exhaust threads and memory.
+const MAX_CONNECTIONS: usize = 32;
+
+static CONNECTIONS: AtomicUsize = AtomicUsize::new(0);
+
+/// Decrements the connection count however the connection thread ends.
+struct ConnSlot;
+impl Drop for ConnSlot {
+    fn drop(&mut self) {
+        CONNECTIONS.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// One line of at most `cap` bytes. read_line alone keeps reading until '\n', so a client that
+/// streams bytes without one (each read inside the timeout) grew the String until OOM.
+fn read_line_capped(r: &mut BufReader<TcpStream>, cap: usize) -> io::Result<Option<String>> {
+    let mut buf = Vec::new();
+    let n = r.by_ref().take(cap as u64 + 1).read_until(b'\n', &mut buf)?;
+    if n == 0 {
         return Ok(None);
     }
+    if buf.last() != Some(&b'\n') {
+        if buf.len() > cap {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "line too long"));
+        }
+        return Ok(None); // EOF in the middle of a line
+    }
+    Ok(Some(String::from_utf8_lossy(&buf).into_owned()))
+}
+
+fn read_request(r: &mut BufReader<TcpStream>) -> io::Result<Option<Request>> {
+    let Some(line) = read_line_capped(r, MAX_HEAD)? else { return Ok(None) };
     let mut parts = line.split_whitespace();
     let method = parts.next().unwrap_or("").to_string();
     let path = parts.next().unwrap_or("/").to_string();
@@ -106,12 +148,9 @@ fn read_request(r: &mut BufReader<TcpStream>) -> io::Result<Option<Request>> {
     let mut headers = Vec::new();
     let mut total = line.len();
     loop {
-        let mut h = String::new();
-        if r.read_line(&mut h)? == 0 {
-            return Ok(None);
-        }
+        let Some(h) = read_line_capped(r, MAX_HEAD.saturating_sub(total).max(1))? else { return Ok(None) };
         total += h.len();
-        if total > 16384 {
+        if total > MAX_HEAD {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "headers too long"));
         }
         let t = h.trim_end_matches(['\r', '\n']);
@@ -121,24 +160,110 @@ fn read_request(r: &mut BufReader<TcpStream>) -> io::Result<Option<Request>> {
         if let Some((k, v)) = t.split_once(':') {
             headers.push((k.trim().to_string(), v.trim().to_string()));
         }
+        if headers.len() > 100 {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "too many headers"));
+        }
     }
     let len: usize = headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("content-length")).and_then(|(_, v)| v.parse().ok()).unwrap_or(0);
-    if len > 24 * 1024 * 1024 {
+    let mut req = Request { method, path, headers, body: Vec::new(), body_len: len };
+    if req.is_firmware() {
+        // the body stays in the stream: Http::firmware copies it to the file in chunks
+        if len > MAX_FW {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "firmware too large"));
+        }
+        return Ok(Some(req));
+    }
+    if len > MAX_BODY {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "body too large"));
     }
-    let mut body = vec![0u8; len];
     if len > 0 {
-        r.read_exact(&mut body)?;
+        req.body = vec![0u8; len];
+        r.read_exact(&mut req.body)?;
     }
-    Ok(Some(Request { method, path, headers, body }))
+    Ok(Some(req))
 }
 
 impl Http {
     pub fn serve(self: Arc<Self>, listener: TcpListener) {
         for stream in listener.incoming() {
-            let Ok(stream) = stream else { continue };
+            let stream = match stream {
+                Ok(s) => s,
+                Err(e) => {
+                    // EMFILE/ENOMEM: accept fails at once again; do not spin a core on it
+                    self.session.log.dbg(&format!("http accept: {}", e));
+                    std::thread::sleep(Duration::from_millis(100));
+                    continue;
+                }
+            };
+            if CONNECTIONS.fetch_add(1, Ordering::Relaxed) >= MAX_CONNECTIONS {
+                CONNECTIONS.fetch_sub(1, Ordering::Relaxed);
+                self.session.log.dbg(&format!("http: over {} connections, refused {}", MAX_CONNECTIONS, stream.peer_addr().map(|a| a.to_string()).unwrap_or_default()));
+                drop(stream);
+                continue;
+            }
             let me = self.clone();
-            let _ = std::thread::Builder::new().name("http".into()).spawn(move || me.connection(stream));
+            let spawned = std::thread::Builder::new().name("http".into()).spawn(move || {
+                let _slot = ConnSlot;
+                me.connection(stream)
+            });
+            if spawned.is_err() {
+                // the closure (and its slot) was never run
+                CONNECTIONS.fetch_sub(1, Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// POST /tsl/fw: the body goes straight from the socket to /tmp/update.tmp in 64 KB chunks,
+    /// renamed to the image path when complete (stock lylinkui does the same, callback_tsl 1595;
+    /// the stock updater picks the file up). One upload at a time.
+    fn firmware(&self, req: &Request, r: &mut BufReader<TcpStream>, w: &mut impl Write) -> io::Result<()> {
+        static BUSY: AtomicBool = AtomicBool::new(false);
+        let dynamic = "Cache-Control: no-store\r\n";
+        if BUSY.swap(true, Ordering::AcqRel) {
+            // the body is still in the stream: answer and close rather than reading it
+            respond(w, 200, "application/json", b"{\"ok\":0}", dynamic)?;
+            w.flush()?;
+            return Err(io::Error::new(io::ErrorKind::Other, "firmware upload already running"));
+        }
+        struct Release;
+        impl Drop for Release {
+            fn drop(&mut self) {
+                BUSY.store(false, Ordering::Release);
+            }
+        }
+        let _release = Release;
+        let len = req.body_len;
+        self.session.log.log(&format!("firmware upload {} bytes -> {}", len, self.fw_path.display()));
+        let tmp = self.fw_path.with_extension("tmp");
+        let copied = (|| -> io::Result<u64> {
+            let mut f = std::fs::File::create(&tmp)?;
+            let n = io::copy(&mut r.by_ref().take(len as u64), &mut f)?;
+            f.flush()?;
+            Ok(n)
+        })();
+        let ok = match copied {
+            Ok(n) if n == len as u64 => std::fs::rename(&tmp, &self.fw_path).is_ok(),
+            Ok(n) => {
+                self.session.log.log(&format!("firmware upload cut short: {} of {} bytes", n, len));
+                false
+            }
+            Err(e) => {
+                self.session.log.log(&format!("firmware upload failed: {}", e));
+                false
+            }
+        };
+        if !ok {
+            let _ = std::fs::remove_file(&tmp);
+        } else {
+            crate::status::firmware_received(&self.session, &self.fw_path);
+        }
+        respond(w, 200, "application/json", if ok { b"{\"ok\":1}" } else { b"{\"ok\":0}" }, dynamic)?;
+        if ok {
+            Ok(())
+        } else {
+            // the rest of a cut-short body may still be in flight: close the connection
+            w.flush()?;
+            Err(io::Error::new(io::ErrorKind::Other, "firmware upload failed"))
         }
     }
 
@@ -167,7 +292,8 @@ impl Http {
                 return;
             }
             let keep = !req.header("Connection").map(|c| c.eq_ignore_ascii_case("close")).unwrap_or(false);
-            if self.route(&req, &mut w).and_then(|_| w.flush()).is_err() || !keep {
+            let res = if req.is_firmware() { self.firmware(&req, &mut r, &mut w) } else { self.route(&req, &mut w) };
+            if res.and_then(|_| w.flush()).is_err() || !keep {
                 return;
             }
         }
@@ -214,17 +340,7 @@ impl Http {
             }
             ("GET", "/video.jpg") => self.mjpeg(w),
             ("GET", "/mic_test.pcm") => respond(w, 404, "text/plain", b"not available", dynamic),
-            ("POST", "/tsl/fw") => {
-                // stock lylinkui streams the upload to /tmp/update.tmp and renames it to
-                // /tmp/update.img when complete (callback_tsl 1595); the stock updater picks that up
-                self.session.log.log(&format!("firmware upload {} bytes -> {}", req.body.len(), self.fw_path.display()));
-                let tmp = self.fw_path.with_extension("tmp");
-                let ok = std::fs::write(&tmp, &req.body).is_ok() && std::fs::rename(&tmp, &self.fw_path).is_ok();
-                if ok {
-                    crate::status::firmware_received(&self.session, &self.fw_path);
-                }
-                respond(w, 200, "application/json", if ok { b"{\"ok\":1}" } else { b"{\"ok\":0}" }, dynamic)
-            }
+            // ("POST", "/tsl/fw") is handled by Http::firmware before routing (streamed body)
             ("GET", _) => {
                 let rel = path.trim_start_matches('/');
                 if rel.split('/').any(|seg| seg == ".." || seg.is_empty()) {

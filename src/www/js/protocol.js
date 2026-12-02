@@ -75,28 +75,42 @@
     this.hello = hello || this.hello;
     this.suspended = false;
     if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = 0; }
-    if (this.ws) { try { this.ws.close(); } catch (e) { /* ignore */ } }
+    // Detach the previous socket before closing it: its close event can arrive seconds later (no
+    // closing handshake while the Wi-Fi is away) and must not tear down the socket made here.
+    if (this.ws) {
+      var old = this.ws;
+      old.onopen = old.onmessage = old.onclose = old.onerror = null;
+      try { old.close(); } catch (e) { /* ignore */ }
+    }
+    this.cleanup();
     var ws = this.ws = new WebSocket(wsUrl(), 'tsl');
     ws.binaryType = 'arraybuffer';
     var openTimeout = setTimeout(function () { try { ws.close(); } catch (e) { /* ignore */ } }, 3000);
+    // Every handler checks that its socket is still the current one (close() keeps the handlers so
+    // that the final close event is still reported, but a later connect() may have replaced it).
+    function mine() { return ws === self.ws; }
 
     ws.onopen = function () {
       clearTimeout(openTimeout);
+      if (!mine()) return;
       self.open = true;
       self.ping = 0; self.pong = 0; self.stale = false;
       self.sendHello();
+      if (self.timer) clearInterval(self.timer);
       self.timer = setInterval(function () { self.tick(); }, 1000);
       self.emit('open');
     };
-    ws.onmessage = function (ev) { self.onMessage(ev.data); };
+    ws.onmessage = function (ev) { if (mine()) self.onMessage(ev.data); };
     ws.onclose = function (ev) {
       clearTimeout(openTimeout);
+      if (!mine()) return;
       self.cleanup();
       self.emit('close', ev.code);
       self.scheduleReconnect();
     };
     ws.onerror = function () {
       clearTimeout(openTimeout);
+      if (!mine()) return;
       self.cleanup();
       self.emit('error');
       self.scheduleReconnect();

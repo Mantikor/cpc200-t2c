@@ -54,6 +54,10 @@ extern "C" {
     fn sigaction(sig: c_int, act: *const SigAction, old: *mut SigAction) -> c_int;
     fn _exit(code: c_int) -> !;
     fn write(fd: c_int, buf: *const c_void, n: usize) -> isize;
+    fn read(fd: c_int, buf: *mut c_void, n: usize) -> isize;
+    fn open(path: *const c_char, flags: c_int, ...) -> c_int;
+    fn close(fd: c_int) -> c_int;
+    fn alarm(secs: u32) -> u32;
 }
 
 #[repr(C)]
@@ -67,6 +71,10 @@ struct SigAction {
 static SENDER: OnceLock<Mutex<Sender<Event>>> = OnceLock::new();
 
 fn send(ev: Event) {
+    // video is bounded (session::admit_unit); control events always go through
+    if matches!(ev, Event::Unit(_)) && !crate::session::admit_unit() {
+        return;
+    }
     if let Some(m) = SENDER.get() {
         if let Ok(tx) = m.lock() {
             let _ = tx.send(ev);
@@ -128,34 +136,143 @@ extern "C" fn wifi_cb(_a: c_int) -> c_int {
     0
 }
 
+/// A fixed buffer for the fault handler: no allocation there. A fault inside malloc (heap
+/// corruption in the vendor code is the usual cause) holds musl's malloc lock, and a handler
+/// that allocates then waits for it forever -- a live, useless pid the watchdog never restarts.
+struct FaultBuf {
+    b: [u8; 1024],
+    n: usize,
+}
+
+impl FaultBuf {
+    fn put(&mut self, s: &[u8]) {
+        for &c in s {
+            if self.n < self.b.len() {
+                self.b[self.n] = c;
+                self.n += 1;
+            }
+        }
+    }
+    fn hex(&mut self, v: u32) {
+        let d = b"0123456789abcdef";
+        self.put(b"0x");
+        let mut started = false;
+        for i in (0..8).rev() {
+            let x = ((v >> (i * 4)) & 0xf) as usize;
+            if x != 0 || started || i == 0 {
+                started = true;
+                self.put(&[d[x]]);
+            }
+        }
+    }
+    fn dec(&mut self, v: u32) {
+        let mut t = [0u8; 10];
+        let mut i = t.len();
+        let mut v = v;
+        loop {
+            i -= 1;
+            t[i] = b'0' + (v % 10) as u8;
+            v /= 10;
+            if v == 0 {
+                break;
+            }
+        }
+        self.put(&t[i..]);
+    }
+}
+
+/// "lo-hi ..." of a /proc/self/maps line.
+fn maps_range(l: &[u8]) -> (u32, u32) {
+    let mut lo = 0u32;
+    let mut hi = 0u32;
+    let mut second = false;
+    for &c in l {
+        let d: u32 = match c {
+            b'0'..=b'9' => (c - b'0') as u32,
+            b'a'..=b'f' => (c - b'a' + 10) as u32,
+            b'-' if !second => {
+                second = true;
+                continue;
+            }
+            _ => break,
+        };
+        if second {
+            hi = hi.wrapping_shl(4) | d;
+        } else {
+            lo = lo.wrapping_shl(4) | d;
+        }
+    }
+    (lo, hi)
+}
+
 extern "C" fn on_fault(sig: c_int, info: *mut c_void, uc: *mut c_void) {
+    // backstop: should anything below still block, SIGALRM's default action ends the process
+    unsafe { alarm(3) };
     let (addr, sp, lr, pc) = unsafe {
         let si = info as *const u32;
         let m = (uc as *const u32).add(8);
         (*si.add(3), *m.add(13), *m.add(14), *m.add(15))
     };
-    let mut msg = format!("\n*** t2cui signal {} fault_addr={:#x} pc={:#x} lr={:#x} sp={:#x}\n", sig, addr, pc, lr, sp);
-    if let Ok(maps) = std::fs::read_to_string("/proc/self/maps") {
-        for l in maps.lines() {
-            let mut it = l.splitn(2, '-');
-            let lo = u32::from_str_radix(it.next().unwrap_or(""), 16).unwrap_or(0);
-            let hi = u32::from_str_radix(it.next().unwrap_or("").split(' ').next().unwrap_or(""), 16).unwrap_or(0);
-            let hit = |x: u32| lo <= x && x < hi;
-            if hit(pc) || hit(lr) {
-                msg.push_str(l);
-                msg.push_str(if hit(pc) { " <= pc\n" } else { " <= lr\n" });
-            }
-        }
-    }
+    let mut msg = FaultBuf { b: [0; 1024], n: 0 };
+    msg.put(b"\n*** t2cui signal ");
+    msg.dec(sig as u32);
+    msg.put(b" fault_addr=");
+    msg.hex(addr);
+    msg.put(b" pc=");
+    msg.hex(pc);
+    msg.put(b" lr=");
+    msg.hex(lr);
+    msg.put(b" sp=");
+    msg.hex(sp);
+    msg.put(b"\n");
+    // the mappings that hold pc and lr: raw open/read, lines assembled in a stack buffer
     unsafe {
-        write(2, msg.as_ptr() as *const c_void, msg.len());
-        let _ = std::fs::OpenOptions::new().create(true).append(true).open("/mnt/UDISK/t2c_crash.log").map(|mut f| std::io::Write::write_all(&mut f, msg.as_bytes()));
+        let fd = open(b"/proc/self/maps\0".as_ptr() as *const c_char, 0);
+        if fd >= 0 {
+            let mut chunk = [0u8; 512];
+            let mut line = [0u8; 256];
+            let mut ln = 0usize;
+            loop {
+                let n = read(fd, chunk.as_mut_ptr() as *mut c_void, chunk.len());
+                if n <= 0 {
+                    break;
+                }
+                for &c in &chunk[..n as usize] {
+                    if c != b'\n' {
+                        if ln < line.len() {
+                            line[ln] = c;
+                            ln += 1;
+                        }
+                        continue;
+                    }
+                    let (lo, hi) = maps_range(&line[..ln]);
+                    let hit = |x: u32| lo <= x && x < hi;
+                    if hit(pc) || hit(lr) {
+                        msg.put(&line[..ln]);
+                        msg.put(if hit(pc) { b" <= pc\n" } else { b" <= lr\n" });
+                    }
+                    ln = 0;
+                }
+            }
+            close(fd);
+        }
+        write(2, msg.b.as_ptr() as *const c_void, msg.n);
+        // O_WRONLY | O_CREAT | O_APPEND (Linux generic values, ARM included)
+        let fd = open(b"/mnt/UDISK/t2c_crash.log\0".as_ptr() as *const c_char, 0o1 | 0o100 | 0o2000, 0o644 as c_int);
+        if fd >= 0 {
+            write(fd, msg.b.as_ptr() as *const c_void, msg.n);
+            close(fd);
+        }
         _exit(128 + sig);
     }
 }
 
 pub fn install_crash_reporter() {
-    let act = SigAction { handler: on_fault as extern "C" fn(c_int, *mut c_void, *mut c_void) as usize, mask: [0; 32], flags: 4, restorer: 0 };
+    // SA_SIGINFO | SA_RESETHAND: a second fault inside the handler takes the default action (the
+    // process dies and the watchdog restarts it) instead of re-entering the handler
+    const SA_SIGINFO: u32 = 4;
+    const SA_RESETHAND: u32 = 0x8000_0000;
+    let act = SigAction { handler: on_fault as extern "C" fn(c_int, *mut c_void, *mut c_void) as usize, mask: [0; 32], flags: (SA_SIGINFO | SA_RESETHAND) as c_int, restorer: 0 };
     for sig in [11, 7, 4, 6, 8] {
         unsafe {
             sigaction(sig, &act, std::ptr::null_mut());
