@@ -24,12 +24,12 @@ sh -n "$TMP/fs/app/blink.sh" && sh -n "$TMP/fs/app/hostapd" && sh -n "$TMP/fs/ap
 if [ -f "$TMP/fs/app/t2cd" ]; then
   head -c 20 "$TMP/fs/app/t2cd" | xxd -p | grep -q '^7f454c46010101' || { echo "FAIL: app/t2cd is not an ARM ELF" >&2; exit 1; }
   grep -q 'T2CD=' "$TMP/fs/app/blink.sh" || { echo "FAIL: blink.sh does not start t2cd" >&2; exit 1; }
-  echo "   app/t2cd: $(stat -f %z "$TMP/fs/app/t2cd" 2>/dev/null || stat -c %s "$TMP/fs/app/t2cd") bytes"
+  echo "   app/t2cd: $(stat -c %s "$TMP/fs/app/t2cd" 2>/dev/null || stat -f %z "$TMP/fs/app/t2cd") bytes"
 fi
 if [ -f "$TMP/fs/app/t2cui" ]; then
   head -c 20 "$TMP/fs/app/t2cui" | xxd -p | grep -q '^7f454c46010101' || { echo "FAIL: app/t2cui is not an ARM ELF" >&2; exit 1; }
   grep -q 't2c_ui_stock' "$TMP/fs/app/lyLoadModule.sh" || { echo "FAIL: lyLoadModule.sh has no t2c_ui_stock switch" >&2; exit 1; }
-  echo "   app/t2cui: $(stat -f %z "$TMP/fs/app/t2cui" 2>/dev/null || stat -c %s "$TMP/fs/app/t2cui") bytes (default UI; /mnt/UDISK/t2c_ui_stock = vendor UI)"
+  echo "   app/t2cui: $(stat -c %s "$TMP/fs/app/t2cui" 2>/dev/null || stat -f %z "$TMP/fs/app/t2cui") bytes (default UI; /mnt/UDISK/t2c_ui_stock = vendor UI)"
 fi
 sh -n "$TMP/fs/app/lyLoadModule.sh" || { echo "FAIL: lyLoadModule.sh syntax" >&2; exit 1; }
 # the stock OTA CGI must be the shipped binary (ELF), the page ours
@@ -38,4 +38,4 @@ grep -q 't2c.cgi' "$TMP/fs/ota/www/index.html" || { echo "FAIL: new phone page n
 [ -f "$TMP/fs/ota/www/js/aliyun-oss-sdk.min.js" ] && { echo "FAIL: stock OSS SDK still in ota/www" >&2; exit 1; }
 echo "   ota/www index.cgi sha256: $(shasum -a 256 "$TMP/fs/ota/www/cgi-bin/index.cgi" | cut -c1-16)"
 echo "   customer sha256: $(shasum -a 256 "$TMP/swu/customer" | cut -c1-16)"
-echo "VERIFY OK: $IMG ($(stat -f %z "$IMG" 2>/dev/null || stat -c %s "$IMG") bytes)"
+echo "VERIFY OK: $IMG ($(stat -c %s "$IMG" 2>/dev/null || stat -f %z "$IMG") bytes)"

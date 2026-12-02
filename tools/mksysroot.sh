@@ -23,7 +23,8 @@ echo "rust/sysroot: $(ls rust/sysroot/lib | wc -l | tr -d ' ') lib files, $(ls r
 # malloc inside a binary that also loads /lib/libc.so (free() of a libc.so chunk -> musl a_crash ->
 # SIGILL; 2026-10-19). tools/mkstub.py emits one empty symbol per export, clang assembles it, and
 # rust-lld makes a .so with the right SONAME. Link with `-L native=rust/sysroot/stub` first.
-CLANG=${CLANG:-/opt/homebrew/opt/llvm/bin/clang}
+# Debian: apt clang (any target built in); macOS: Homebrew llvm (Apple clang has no ARM ELF target)
+CLANG=${CLANG:-$(command -v /opt/homebrew/opt/llvm/bin/clang || command -v clang)}
 SR=$(rustc --print sysroot); HOST=$(rustc -vV | awk '/^host:/ {print $2}')
 LLD="$SR/lib/rustlib/$HOST/bin/rust-lld"
 mkdir -p rust/sysroot/stub

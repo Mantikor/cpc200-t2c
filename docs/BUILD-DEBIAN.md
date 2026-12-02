@@ -72,11 +72,11 @@ curl -o build/rootfs/rootfs-mtd4-$(date +%Y%m%d).bin 'http://192.168.3.1/cgi-bin
 
 ```sh
 tools/build.sh update.img build/tmp.img
-CLANG=clang tools/mksysroot.sh
+tools/mksysroot.sh
 ls rust/sysroot/{lib,vendor,stub}
 ```
 
-`CLANG=clang` обязателен: по умолчанию скрипт ищет `/opt/homebrew/opt/llvm/bin/clang`.
+Скрипт сам находит `clang` из apt (на macOS — Homebrew llvm); другой компилятор можно задать через `CLANG=...`.
 
 ## 4. Пути в `.cargo/config.toml` t2cui
 

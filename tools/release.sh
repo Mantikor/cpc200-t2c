@@ -34,7 +34,7 @@ else
   T2C_VERSION="$V" tools/build.sh "$BASE" "$IMG" | tail -3
 fi
 SHA=$(shasum -a 256 "$IMG" | cut -d' ' -f1)
-SIZE=$(stat -f %z "$IMG" 2>/dev/null || stat -c %s "$IMG")
+SIZE=$(stat -c %s "$IMG" 2>/dev/null || stat -f %z "$IMG")
 
 echo "== updates/$BRANCH/version.json"
 MSG="T2C Tesla UI build $V"

@@ -42,8 +42,8 @@ case "$SW" in *.1508.*) ;; *) echo "   WARNING: appver does not look like the 15
 echo "== 2. image sanity"
 tools/verify.sh "$IMG" | tail -4
 python3 tools/swu.py unpack "$IMG" "$LOG/swu" > /dev/null
-CUST=$(stat -f %z "$LOG/swu/customer" 2>/dev/null || stat -c %s "$LOG/swu/customer")
-KERN=$(stat -f %z "$LOG/swu/kernel" 2>/dev/null || stat -c %s "$LOG/swu/kernel")
+CUST=$(stat -c %s "$LOG/swu/customer" 2>/dev/null || stat -f %z "$LOG/swu/customer")
+KERN=$(stat -c %s "$LOG/swu/kernel" 2>/dev/null || stat -f %z "$LOG/swu/kernel")
 echo "   customer=$CUST bytes kernel=$KERN bytes"
 
 echo "== 3. device log (dmesg + logcat) for partition table and memory"
