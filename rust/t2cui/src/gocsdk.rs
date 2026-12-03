@@ -302,6 +302,8 @@ impl Gocsdk {
                 self.log.log(&format!("gocsdk: PAN down ({})", line));
                 self.pan_up.store(false, Ordering::Relaxed);
                 let _ = std::fs::remove_file("/tmp/lylink_btpan");
+                // ask again at once, not after the 10 s spacing of the previous ask
+                *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = None;
             }
             // stock answers IA with AT#MM (and MX with AT#MH only while a list query runs: not yet);
             // never more than once in 10 s, so a reply that provokes the same report cannot loop
@@ -330,6 +332,11 @@ impl Gocsdk {
     /// the last phone (`AT#CC<mac>`, then the other paired ones in turn) every 20 s; with a phone
     /// and no PAN, ask for the PAN (`AT#NC<mac>`) every ten seconds.
     ///
+    /// The PAN side runs every second (26120304; it was every 5 s): a drop is seen within ~3 s and
+    /// asked for at once (NA: immediately), so the car's internet is back in a few seconds instead
+    /// of 10-25. Only cheap sysfs reads happen every second; the phone-reconnect branch, bt_conf.ini
+    /// reads and the 10 s spacing of repeated asks are as before.
+    ///
     /// Whether the PAN is up is read from the bt-pan interface itself. Up to 26120303 a running
     /// `udhcpc` counted as "up", but `udhcpc -b` stays in the background after the PAN is gone, so
     /// after the first drop (a CarPlay session restart, the phone out of range) the PAN was never
@@ -340,9 +347,16 @@ impl Gocsdk {
         let mut last_cc: Option<Instant> = None;
         let mut gone = 0u32;
         let mut asks = 0u32;
+        let mut tick = 0u64;
+        let mut bt_since: Option<Instant> = None;
         loop {
-            std::thread::sleep(Duration::from_secs(5));
+            std::thread::sleep(Duration::from_secs(1));
+            tick += 1;
             if !self.bt_connected.load(Ordering::Relaxed) {
+                bt_since = None;
+                if tick % 5 != 0 {
+                    continue;
+                }
                 if last_cc.map(|t| t.elapsed() < Duration::from_secs(20)).unwrap_or(false) {
                     continue;
                 }
@@ -367,33 +381,45 @@ impl Gocsdk {
                 self.send(&format!("AT#CC{}", mac));
                 continue;
             }
+            let since = *bt_since.get_or_insert_with(Instant::now);
             if self.pan_up.load(Ordering::Relaxed) {
                 if pan_link() {
                     gone = 0;
                     asks = 0;
                     continue;
                 }
-                // two checks in a row (5-10 s): NC comes a moment before the interface is up
+                // three checks in a row (~3 s): NC comes a moment before the interface is up
                 gone += 1;
-                if gone < 2 {
+                if gone < 3 {
                     continue;
                 }
                 self.log.log("gocsdk: bt-pan is gone: PAN down, asking for it again");
                 self.pan_up.store(false, Ordering::Relaxed);
                 let _ = std::fs::remove_file("/tmp/lylink_btpan");
+                *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = None;
             }
             gone = 0;
             if pan_link() {
                 self.pan_up.store(true, Ordering::Relaxed);
                 continue;
             }
-            let mac = crate::status::bt_conf().last;
-            if mac.len() != 12 {
-                self.log.dbg("gocsdk: PAN wanted but no last phone mac");
+            // a phone that has just connected gets 3 s for its own service set-up first (the
+            // 5 s loop used to give it 0-5 s at random); after a PAN drop the ask goes out at once
+            if since.elapsed() < Duration::from_secs(3) {
                 continue;
             }
             let due = self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed() >= Duration::from_secs(10)).unwrap_or(true);
-            if due {
+            if !due {
+                continue;
+            }
+            let mac = crate::status::bt_conf().last;
+            if mac.len() != 12 {
+                // look again with the usual 10 s spacing
+                *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+                self.log.dbg("gocsdk: PAN wanted but no last phone mac");
+                continue;
+            }
+            {
                 *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
                 // every 10 s while the phone refuses (Android: Bluetooth tethering off): the first
                 // ask and then one line in ~5 minutes reach the log

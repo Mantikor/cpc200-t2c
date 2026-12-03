@@ -1325,3 +1325,8 @@ full screen and window reconnected the phone for ~2 s, and the car on the hotspo
 - Still open: `connman.vn.tesla.services` is answered locally even while the PAN is down, so the car
   stays on the hotspot with no internet (and its telemetry with it) instead of using LTE. That keeps
   the UI reachable; the alternative would lose the UI whenever the phone gives no internet.
+- Faster PAN recovery (same day): the PAN side of `pan_loop` runs every second, a vanished bt-pan
+  counts as down after 3 s, and after a drop (or `NA`) the ask goes out at once instead of waiting
+  out the 10 s spacing. Expected: internet back ~3-8 s after a drop, plus up to ~30 s until the
+  car's own connectivity check notices. The no-phone reconnect (`AT#CC`, 20 s) and the 10 s spacing
+  of repeated asks while the phone refuses are unchanged; a freshly connected phone gets 3 s first.
