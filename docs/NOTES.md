@@ -1308,3 +1308,20 @@ button struct ("powerkey do reboot", "count down", "enter test mode"); other cod
 (`lycrypto_check`). t2cui (`leds.rs`): Wi-Fi green while hostapd runs, device green while a phone
 session exists, antenna blue while gocsdk reports the phone connected; `GET /led?name=&v=0x..`
 writes a raw value for bench checks.
+
+## Resize keeps the session; the PAN is asked for again after a drop (2026-12-03)
+
+Car test with Android Auto (Honor Magic5 Pro, Android 16, Model 3 2023): toggling the browser between
+full screen and window reconnected the phone for ~2 s, and the car on the hotspot opened no sites.
+- The page restarted the session on every resize > 48 px (`applySession(true)`), which reconnects the
+  phone and drops the Bluetooth PAN. Now a resize only scales the picture into the new window and
+  sends the override for the next session start (`state.sessNext`); `verifySession()` accepts a
+  picture of either size. A session size change on purpose (quality setting) still restarts.
+- t2cui counted a running `udhcpc` as "PAN up", but `udhcpc -b` outlives the PAN, so after the first
+  drop `AT#NC` was never sent again. An iPhone re-offers the PAN by itself; Android's Bluetooth
+  tethering only answers a request, so the hotspot stayed without internet until a reboot. PAN state
+  now comes from `/sys/class/net/bt-pan` (flags IFF_UP, operstate not `down`), `NA` is handled as
+  PAN down, and the 10-second `AT#NC` asks are logged once and then every ~5 minutes.
+- Still open: `connman.vn.tesla.services` is answered locally even while the PAN is down, so the car
+  stays on the hotspot with no internet (and its telemetry with it) instead of using LTE. That keeps
+  the UI reachable; the alternative would lose the UI whenever the phone gives no internet.

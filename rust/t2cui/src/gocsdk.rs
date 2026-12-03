@@ -7,6 +7,7 @@
 //!   <- NC               PAN up: run `udhcpc -R -n -b -i bt-pan`, enable ip_forward, re-create
 //!                       the nat MASQUERADE out of bt-pan (no nat flush: t2cd's REDIRECT stays)
 //!   <- ND               PAN "already connected"
+//!   <- NA               PAN down (seen at the instant the bt-pan link went down, 2026-10-29)
 //!   -> AT#NC<mac>       ask for the PAN when the phone is connected but no NC came (every 10 s)
 //!   <- MX<flag><mac><name>  paired-device report: must be answered with AT#MH or gocsdk repeats
 //!                       the whole status block without end (37k lines in 30 s, 2026-10-19)
@@ -101,7 +102,7 @@ impl Gocsdk {
             log,
             port: Mutex::new(None),
             bt_connected: AtomicBool::new(false),
-            pan_up: AtomicBool::new(crate::wifi::running_cmd("udhcpc")),
+            pan_up: AtomicBool::new(pan_link()),
             lines: AtomicU64::new(0),
             last_nc_req: Mutex::new(None),
             last_line: Mutex::new(String::new()),
@@ -296,6 +297,12 @@ impl Gocsdk {
                 self.log.log(&format!("gocsdk: {} (PAN already connected)", line));
                 self.pan_up.store(true, Ordering::Relaxed);
             }
+            "NA" => {
+                // PAN down. pan_loop asks for it again unless bt-pan is in fact still up.
+                self.log.log(&format!("gocsdk: PAN down ({})", line));
+                self.pan_up.store(false, Ordering::Relaxed);
+                let _ = std::fs::remove_file("/tmp/lylink_btpan");
+            }
             // stock answers IA with AT#MM (and MX with AT#MH only while a list query runs: not yet);
             // never more than once in 10 s, so a reply that provokes the same report cannot loop
             "IA" => {
@@ -322,9 +329,17 @@ impl Gocsdk {
     /// Stock `gocsdk_run` reconnect + `btpan_run`: with no phone on Bluetooth, ask gocsdk to connect
     /// the last phone (`AT#CC<mac>`, then the other paired ones in turn) every 20 s; with a phone
     /// and no PAN, ask for the PAN (`AT#NC<mac>`) every ten seconds.
+    ///
+    /// Whether the PAN is up is read from the bt-pan interface itself. Up to 26120303 a running
+    /// `udhcpc` counted as "up", but `udhcpc -b` stays in the background after the PAN is gone, so
+    /// after the first drop (a CarPlay session restart, the phone out of range) the PAN was never
+    /// asked for again: the car stayed on the hotspot with no internet. An iPhone offers the PAN
+    /// again by itself, an Android phone (Bluetooth tethering) waits to be asked.
     fn pan_loop(self: Arc<Self>) {
         let mut round = 0usize;
         let mut last_cc: Option<Instant> = None;
+        let mut gone = 0u32;
+        let mut asks = 0u32;
         loop {
             std::thread::sleep(Duration::from_secs(5));
             if !self.bt_connected.load(Ordering::Relaxed) {
@@ -353,9 +368,22 @@ impl Gocsdk {
                 continue;
             }
             if self.pan_up.load(Ordering::Relaxed) {
-                continue;
+                if pan_link() {
+                    gone = 0;
+                    asks = 0;
+                    continue;
+                }
+                // two checks in a row (5-10 s): NC comes a moment before the interface is up
+                gone += 1;
+                if gone < 2 {
+                    continue;
+                }
+                self.log.log("gocsdk: bt-pan is gone: PAN down, asking for it again");
+                self.pan_up.store(false, Ordering::Relaxed);
+                let _ = std::fs::remove_file("/tmp/lylink_btpan");
             }
-            if crate::wifi::running_cmd("udhcpc") {
+            gone = 0;
+            if pan_link() {
                 self.pan_up.store(true, Ordering::Relaxed);
                 continue;
             }
@@ -367,7 +395,16 @@ impl Gocsdk {
             let due = self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed() >= Duration::from_secs(10)).unwrap_or(true);
             if due {
                 *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
-                self.log.log(&format!("gocsdk: asking for the PAN (AT#NC{})", mac));
+                // every 10 s while the phone refuses (Android: Bluetooth tethering off): the first
+                // ask and then one line in ~5 minutes reach the log
+                if asks % 30 == 0 {
+                    self.log.log(&format!(
+                        "gocsdk: asking for the PAN (AT#NC{}){}",
+                        mac,
+                        if asks > 0 { format!(", {} asks without a PAN: is Bluetooth tethering / Personal Hotspot on?", asks) } else { String::new() }
+                    ));
+                }
+                asks += 1;
                 self.send(&format!("AT#NC{}", mac));
             }
         }
@@ -405,6 +442,17 @@ pub fn pan_ip_forward() -> std::io::Result<()> {
 }
 
 const IP_FORWARD: &str = "/proc/sys/net/ipv4/ip_forward";
+
+/// The phone's PAN interface exists and is up (gone, or down, once the PAN drops).
+pub fn pan_link() -> bool {
+    let dir = std::path::Path::new("/sys/class/net/bt-pan");
+    let up = std::fs::read_to_string(dir.join("flags"))
+        .ok()
+        .and_then(|s| u32::from_str_radix(s.trim().trim_start_matches("0x"), 16).ok())
+        .map(|f| f & 1 != 0)
+        .unwrap_or(false);
+    up && std::fs::read_to_string(dir.join("operstate")).map(|s| s.trim() != "down").unwrap_or(true)
+}
 
 /// True when the kernel forwards (the car's and the phone's internet through the PAN).
 pub fn ip_forward_on() -> bool {

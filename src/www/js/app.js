@@ -96,7 +96,8 @@
     elsewhere: false,      // another page connected to the adapter and took over (retried by itself)
     updating: false, updateUrl: null, updateAvail: null, updateLogged: false,
     hasCell: true,
-    sessWanted: null,      // session size this page asked for
+    sessWanted: null,      // session size the running session was asked with
+    sessNext: null,        // override the adapter holds for the next session start (follows the window)
     sessSig: '', sessRestartAt: 0, sessNew: false, sessMismatch: 0,
     aa: false              // the picture is Android Auto (fixed resolution, shown stretched)
   };
@@ -503,7 +504,12 @@
   function applySession(userAction) {
     var ss = computeSession();
     var sig = sessionSignature(ss);
-    state.sessWanted = ss;
+    // A window resize while a session runs (browser full screen <-> window) changes only sessNext:
+    // the picture is scaled into the new window and the new size comes with the next session
+    // start. Restarting for it reconnected the phone (~2 s) and dropped its Bluetooth internet for
+    // 20-30 s on every toggle (car, 2026-12-03).
+    state.sessNext = ss;
+    if (userAction || state.link < 2 || !state.sessWanted) state.sessWanted = ss;
     if (state.aa && presenter) presenter.setDisplaySize(ss.w, ss.h);
     $('session-info').textContent = ss.w + ' × ' + ss.h + ' · ' + ss.mmw + ' × ' + ss.mmh + ' mm';
     if (!link.open) return;
@@ -537,8 +543,9 @@
   function isAndroidAutoFrame(w, h) {
     var mode = store.get('aa', 'auto');
     if (mode === 'off') return false;
-    var ss = state.sessWanted;
+    var ss = state.sessWanted, nx = state.sessNext;
     if (ss && w === ss.w && h === ss.h) return false;
+    if (nx && w === nx.w && h === nx.h) return false;
     if (mode === 'on') return true;
     return AA_SIZES.some(function (s) {
       // decoders may report the coded height (1088 for 1080)
@@ -549,7 +556,7 @@
   /** Proportions an Android Auto picture is shown with: the session's (same as the viewport's,
    *  up to rounding), or the viewport's when no session size is known. */
   function aaDisplaySize() {
-    var ss = state.sessWanted;
+    var ss = state.sessNext || state.sessWanted;
     return ss ? [ss.w, ss.h] : [window.innerWidth || 1, window.innerHeight || 1];
   }
 
@@ -571,9 +578,12 @@
 
   /** Called with the size of the picture that actually arrives. */
   function verifySession(w, h) {
-    var ss = state.sessWanted;
+    var ss = state.sessWanted, nx = state.sessNext;
     if (!ss || !link.open || store.get('sessAuto', false)) return;
     if (w === ss.w && h === ss.h) { state.sessMismatch = 0; return; }
+    // a session that started after a resize comes with the window's new size
+    if (nx && w === nx.w && h === nx.h) { state.sessWanted = nx; state.sessMismatch = 0; return; }
+    ss = nx || ss; state.sessWanted = ss;
     // Frames of the previous session can still arrive right after a restart request.
     if (!state.sessNew || Date.now() - state.sessRestartAt < 5000) return;
     state.sessMismatch++;
@@ -1272,11 +1282,13 @@
       window.__rsz = setTimeout(function () {
         var h = link.hello || {};
         if (Math.abs(window.innerWidth - h.w) < CONFIG.RESIZE_RELOAD_PX && Math.abs(window.innerHeight - h.h) < CONFIG.RESIZE_RELOAD_PX) return;
-        // The layout follows the viewport on its own; only the CarPlay session size depends on
-        // it. The Auto flows carry that size in the hello, so they still reload.
-        if (store.get('sessAuto', false)) { reload(); return; }
+        // The layout follows the viewport on its own and the picture is scaled into it. Nothing is
+        // restarted: that would reconnect the phone and drop its Bluetooth internet (see
+        // applySession). The Auto flows carry the size in the hello: the next page load brings it.
+        if (store.get('sessAuto', false)) return;
         h.w = window.innerWidth; h.h = window.innerHeight;
-        applySession(true);
+        logEvent('resize', window.innerWidth + 'x' + window.innerHeight + ' (scaled, size kept for the next session)');
+        applySession(false);
       }, 1000);
     });
     document.addEventListener('visibilitychange', function () {

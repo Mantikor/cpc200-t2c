@@ -117,6 +117,7 @@ pub fn restart() -> i32 {
 }
 
 /// Is a process whose argv[0] ends with `name` running? (busybox pidof is fine too, but this needs no fork)
+#[allow(dead_code)] // the PAN check used it until 26120303 (now bt-pan itself, see gocsdk::pan_link)
 pub fn running_cmd(name: &str) -> bool {
     let Ok(rd) = fs::read_dir("/proc") else { return false };
     for e in rd.flatten() {
