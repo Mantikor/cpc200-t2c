@@ -37,7 +37,7 @@
     'sw.check': 'Check for updates', 'sw.upload': 'Install from file', 'sw.install': 'Download and install',
     'sw.latest': 'Your software is up to date', 'sw.new': 'New version available', 'sw.checking': 'Checking…', 'sw.check_fail': 'Could not reach the update server',
     'sw.downloading': 'Downloading…', 'sw.uploading': 'Uploading to the adapter…', 'sw.installing': 'Installing — the adapter reboots twice, keep it powered',
-    'sw.done': 'Update complete', 'sw.fail': 'Update failed', 'sw.rejected': 'The adapter rejected the file',
+    'sw.done': 'Update complete', 'sw.fail': 'Update failed', 'sw.rejected': 'The adapter rejected the file', 'sw.badfile': 'This file is not a complete firmware image ({d}). Copy the .img to the phone again and check its size.',
     'q.reboot': 'Reboot the adapter now?', 'q.reset': 'Reset all settings?\nBluetooth pairings and the Wi‑Fi password are erased and the adapter reboots.',
     'q.channel': 'Switch the hotspot to channel {ch}?', 'q.install': 'Install version {v}?',
     'q.wifi': 'Change the Wi‑Fi password to “{psk}”? The adapter reboots and the car and phone must join with the new password.',
@@ -66,7 +66,7 @@
     'sw.check': '업데이트 확인', 'sw.upload': '파일로 설치', 'sw.install': '다운로드 후 설치',
     'sw.latest': '최신 버전입니다', 'sw.new': '새 버전이 있습니다', 'sw.checking': '확인 중…', 'sw.check_fail': '업데이트 서버에 연결할 수 없습니다',
     'sw.downloading': '다운로드 중…', 'sw.uploading': '어댑터로 전송 중…', 'sw.installing': '설치 중 — 어댑터가 두 번 재부팅합니다. 전원을 유지하세요',
-    'sw.done': '업데이트 완료', 'sw.fail': '업데이트 실패', 'sw.rejected': '어댑터가 파일을 거부했습니다',
+    'sw.done': '업데이트 완료', 'sw.fail': '업데이트 실패', 'sw.rejected': '어댑터가 파일을 거부했습니다', 'sw.badfile': '완전한 펌웨어 이미지가 아닙니다 ({d}). .img 파일을 다시 복사하고 크기를 확인하세요.',
     'q.reboot': '어댑터를 지금 재부팅할까요?', 'q.reset': '모든 설정을 초기화할까요?\n블루투스 페어링과 Wi‑Fi 비밀번호가 지워지고 어댑터가 재부팅됩니다.',
     'q.channel': '핫스팟을 {ch} 채널로 바꿀까요?', 'q.install': '버전 {v}을(를) 설치할까요?',
     'q.wifi': 'Wi‑Fi 비밀번호를 “{psk}”(으)로 바꿀까요? 어댑터가 재부팅되고 차량과 폰을 새 비밀번호로 다시 연결해야 합니다.',
@@ -95,7 +95,7 @@
     'sw.check': '更新を確認', 'sw.upload': 'ファイルからインストール', 'sw.install': 'ダウンロードしてインストール',
     'sw.latest': '最新の状態です', 'sw.new': '新しいバージョンがあります', 'sw.checking': '確認中…', 'sw.check_fail': '更新サーバーに接続できません',
     'sw.downloading': 'ダウンロード中…', 'sw.uploading': 'アダプターへ転送中…', 'sw.installing': 'インストール中 — アダプターは 2 回再起動します。電源を切らないでください',
-    'sw.done': '更新完了', 'sw.fail': '更新に失敗しました', 'sw.rejected': 'アダプターがファイルを拒否しました',
+    'sw.done': '更新完了', 'sw.fail': '更新に失敗しました', 'sw.rejected': 'アダプターがファイルを拒否しました', 'sw.badfile': '完全なファームウェアイメージではありません ({d})。.img をもう一度コピーしてサイズを確認してください。',
     'q.reboot': 'アダプターを今すぐ再起動しますか？', 'q.reset': 'すべての設定を初期化しますか？\nBluetooth のペアリングと Wi‑Fi パスワードが消去され、アダプターが再起動します。',
     'q.channel': 'ホットスポットをチャンネル {ch} に切り替えますか？', 'q.install': 'バージョン {v} をインストールしますか？',
     'q.wifi': 'Wi‑Fi パスワードを「{psk}」に変更しますか？ アダプターが再起動し、車とスマートフォンは新しいパスワードで接続し直す必要があります。',
@@ -125,7 +125,7 @@
     'sw.check': 'Проверить обновления', 'sw.upload': 'Установить из файла', 'sw.install': 'Скачать и установить',
     'sw.latest': 'Установлена последняя версия', 'sw.new': 'Доступна новая версия', 'sw.checking': 'Проверка…', 'sw.check_fail': 'Сервер обновлений недоступен',
     'sw.downloading': 'Загрузка…', 'sw.uploading': 'Передача на адаптер…', 'sw.installing': 'Установка — адаптер дважды перезагрузится, не отключайте питание',
-    'sw.done': 'Обновление завершено', 'sw.fail': 'Обновление не удалось', 'sw.rejected': 'Адаптер отклонил файл',
+    'sw.done': 'Обновление завершено', 'sw.fail': 'Обновление не удалось', 'sw.rejected': 'Адаптер отклонил файл', 'sw.badfile': 'Файл не является целым образом прошивки ({d}). Скопируйте .img на телефон заново и проверьте его размер.',
     'q.reboot': 'Перезагрузить адаптер сейчас?', 'q.reset': 'Сбросить все настройки?\nСопряжения Bluetooth и пароль Wi‑Fi будут удалены, адаптер перезагрузится.',
     'q.channel': 'Переключить точку доступа на канал {ch}?', 'q.install': 'Установить версию {v}?',
     'q.wifi': 'Сменить пароль Wi‑Fi на «{psk}»? Адаптер перезагрузится, машине и телефону нужно будет подключиться с новым паролем.',
@@ -374,7 +374,36 @@
       })();
     });
   }
+  /* An update image is "<md5>  update.swu\n" followed by a cpio (newc) archive. Walking the cpio
+   * headers to the TRAILER!!! entry proves the file is complete before the adapter sees it: a
+   * phone once handed the page a copy cut at exactly 1 MiB, the stock updater took ~2 minutes to
+   * report status 5 and blinked orange (2026-12-03). Returns null when fine, else a short reason. */
+  function checkImage(b) {
+    var nl = -1, i;
+    for (i = 0; i < Math.min(b.length, 128); i++) if (b[i] === 10) { nl = i; break; }
+    var head = nl > 0 ? String.fromCharCode.apply(null, b.subarray(0, nl)) : '';
+    if (!/^[0-9a-f]{32}\s+\S+$/.test(head)) return 'no image header, ' + b.length + ' B';
+    var base = nl + 1, p = base;
+    function txt(o, n) { return String.fromCharCode.apply(null, b.subarray(o, o + n)); }
+    function al(x) { return base + ((x - base + 3) & ~3); }
+    for (var guard = 0; guard < 1000; guard++) {
+      if (p + 110 > b.length) break;
+      var magic = txt(p, 6);
+      if (magic !== '070701' && magic !== '070702') return 'bad archive at ' + p;
+      var fsize = parseInt(txt(p + 54, 8), 16), nsize = parseInt(txt(p + 94, 8), 16);
+      if (!(fsize >= 0) || !(nsize > 0)) return 'bad archive at ' + p;
+      var name = txt(p + 110, nsize - 1);
+      var data = al(p + 110 + nsize);
+      if (name === 'TRAILER!!!') return null;
+      p = al(data + fsize);
+      if (p > b.length) return b.length + ' of ' + p + '+ B';
+    }
+    return 'cut off at ' + b.length + ' B';
+  }
+
   function upload(bytes) {
+    var bad = checkImage(bytes);
+    if (bad) return Promise.reject(new Error(t('sw.badfile', { d: bad })));
     return new Promise(function (resolve, reject) {
       setStage('upload', 0, t('sw.uploading'));
       var xhr = new XMLHttpRequest(), fd = new FormData();

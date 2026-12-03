@@ -1330,3 +1330,13 @@ full screen and window reconnected the phone for ~2 s, and the car on the hotspo
   out the 10 s spacing. Expected: internet back ~3-8 s after a drop, plus up to ~30 s until the
   car's own connectivity check notices. The no-phone reconnect (`AT#CC`, 20 s) and the 10 s spacing
   of repeated asks while the phone refuses are unchanged; a freshly connected phone gets 3 s first.
+
+## "Update failed (5)" from the phone page = a truncated file (2026-12-03)
+
+Phone page, Install from file, Honor/Chrome: the stock httpd logged `upload ... CONTENT_LENGTH =
+1048774`, i.e. exactly 1 MiB of image (8,769,581 B expected) plus the form overhead; the updater
+went `ly_update_status` 1 (red blinking, checking) -> 5 (failure) and the LEDs blinked orange
+(`0x301800` on rgb[2]/rgb[3]) until a reboot. The same file flashed fine from the laptop, so the
+copy on the phone (or what the browser read of it) was cut off. The page now walks the image
+(`<md5>  update.swu` line + cpio newc entries up to `TRAILER!!!`) before sending it and refuses an
+incomplete file with its size, both for a chosen file and a downloaded update.
