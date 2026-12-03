@@ -51,6 +51,7 @@
     this.stale = false;    // pong overdue, probe running
     this.timer = 0;
     this.reconnectTimer = 0;
+    this.fails = 0;               // reconnects in a row without a message from the adapter (backoff)
     this.h264 = null;
     this.h264off = 0;
     this.decoder = new TextDecoder('utf-8');
@@ -100,7 +101,7 @@
       self.timer = setInterval(function () { self.tick(); }, 1000);
       self.emit('open');
     };
-    ws.onmessage = function (ev) { if (mine()) self.onMessage(ev.data); };
+    ws.onmessage = function (ev) { if (!mine()) return; self.fails = 0; self.onMessage(ev.data); };
     ws.onclose = function (ev) {
       clearTimeout(openTimeout);
       if (!mine()) return;
@@ -133,13 +134,18 @@
   /* A hidden page reconnects too: since 26101701 the adapter neither restarts the CarPlay session
    * on a hello nor stops it when a socket closes, so an idle reconnect costs nothing and the page
    * is ready the moment Tesla shows it again. */
+  // 1 s for the first three tries (a short Wi-Fi gap), then 2, 3 and at most 5 s while the adapter
+  // stays away, so a car parked out of reach does not open a socket every second for hours.
+  LinkClient.RETRY_MS = [1000, 1000, 1000, 2000, 3000, 5000];
   LinkClient.prototype.scheduleReconnect = function () {
     var self = this;
     if (this.suspended || this.reconnectTimer) return;
+    var d = LinkClient.RETRY_MS[Math.min(this.fails, LinkClient.RETRY_MS.length - 1)];
+    this.fails++;
     this.reconnectTimer = setTimeout(function () {
       self.reconnectTimer = 0;
       if (!self.suspended) self.connect();
-    }, 1000);
+    }, d);
   };
 
   LinkClient.prototype.tick = function () {

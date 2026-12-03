@@ -15,11 +15,13 @@ and `rust-lld` link it (no gcc, no zig, no sysroot). `tools/build.sh` picks the 
 `target/armv7-unknown-linux-musleabihf/release/t2cd` and ships it as `app/t2cd` (~450 KB, ~200 KB
 in the squashfs); `app/blink.sh` starts it after gocsdk and `app/t2c_watchdog.sh` restarts it.
 
-Bench loop without a flash: build, then from a machine on the adapter's Wi‑Fi
+Bench loop without a flash: build, then from a machine on the adapter's Wi‑Fi. Actions that change
+something need the per-boot token from `?a=info` (CSRF guard, see the header of `t2c.cgi`):
 
 ```
-curl --data-binary @target/armv7-unknown-linux-musleabihf/release/t2cd 'http://192.168.3.1/cgi-bin/t2c.cgi?a=put&f=t2cd'
-curl 'http://192.168.3.1/cgi-bin/t2c.cgi?a=t2cd_restart'
+TOK=$(curl -s 'http://192.168.3.1/cgi-bin/t2c.cgi?a=info' | sed 's/.*"tok":"\([^"]*\)".*/\1/')
+curl --data-binary @target/armv7-unknown-linux-musleabihf/release/t2cd "http://192.168.3.1/cgi-bin/t2c.cgi?a=put&f=t2cd&t=$TOK"
+curl "http://192.168.3.1/cgi-bin/t2c.cgi?a=t2cd_restart&t=$TOK"
 curl 'http://192.168.3.1/cgi-bin/t2c.cgi?a=cat&f=t2cd_log'
 ```
 
@@ -30,10 +32,10 @@ and filling it is how the adapter lost both on 2026-10-18.
 Debug shell (the rootfs busybox has no telnetd/nc): set the flag, connect, remove the flag.
 
 ```
-curl 'http://192.168.3.1/cgi-bin/t2c.cgi?a=flag&f=shell&v=1'
+curl "http://192.168.3.1/cgi-bin/t2c.cgi?a=flag&f=shell&v=1&t=$TOK"
 tools/shell.py                       # interactive root shell on a pty, Ctrl-] quits
 tools/shell.py -c 'ps; free'         # one command, output, exit
-curl 'http://192.168.3.1/cgi-bin/t2c.cgi?a=flag&f=shell&v='
+curl "http://192.168.3.1/cgi-bin/t2c.cgi?a=flag&f=shell&v=&t=$TOK"
 ```
 
 USB console (26101722): with `/mnt/UDISK/t2c_usb` (`?a=flag&f=usb&v=1`) t2cd turns the USB-C

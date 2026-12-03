@@ -33,16 +33,20 @@
 #     Bluetooth down together with the LEDs frozen "green", unreachable until a power cycle. Then:
 #     evidence to /mnt/UDISK/t2c_crash.log (health lines, probe values, irq counters, dmesg and log
 #     tails; kept under 16 KB) and a clean reboot, at most 3 in a row (/mnt/UDISK/t2c_crash_count,
-#     reset after 30 min of health); /mnt/UDISK/t2c_autoreboot_off keeps the evidence but not the
-#     reboot. kernel.panic is set to 20 s so a kernel panic also reboots instead of sitting there.
+#     reset only after 30 min of a radio that answers: TSF advancing while hostapd runs, no bad
+#     probe in that time); once the 3 are used up the evidence is written once per boot, not every
+#     90 s. A probe that hung is not started again while the stuck process is still there (a read
+#     stuck on a dead SDIO bus cannot be killed; one per 30 s would pile up). The hostapd wrapper is
+#     never waited on for more than 20 s. /mnt/UDISK/t2c_autoreboot_off keeps the evidence but not
+#     the reboot. kernel.panic is set to 20 s so a kernel panic also reboots instead of sitting there.
 #   * once a minute a health line to /tmp/t2c_health.log (last 400 lines) and every 10 minutes to
 #     /mnt/UDISK/t2c_health.log (kept under 48 KB), so the state before a failure survives a power
 #     cycle: uptime, MemAvailable, load, SoC temperature, process ids, associated stations, wlan0 and
 #     bt-pan byte counters, OOM kills seen in dmesg, SDIO (irq 305) / BT UART (irq 295) interrupt
 #     counters, the last TSF probe.
 #   * the last 14 KB of /tmp/t2cui.log (sessions, phone link, page events and video stats) and the
-#     last 20 health lines to /mnt/UDISK/t2c_ui_saved.log: every 2 minutes when it changed, and on
-#     the next tick (15 s) after a drop line (link 0, phone false, page gone, session restart), with
+#     last 20 health lines to /mnt/UDISK/t2c_ui_saved.log: every 6 minutes when it changed, and on
+#     the next tick (15 s) after a drop line (at most once a minute) (link 0, phone false, page gone, session restart), with
 #     the CarPlay-session lines of logcat (teardown reasons) appended. At start the previous boot's
 #     copy moves to t2c_ui_saved.prev.log (diagnostics "t2cui_prev"): a car usually cuts the
 #     adapter's power before anyone can read /tmp, and that is what explains a drop.
@@ -74,6 +78,20 @@ STOCKUI=/mnt/UDISK/t2c_ui_stock
 t2cui_alive() { [ -n "$(pidof t2cui 2>/dev/null)" ]; }
 gocsdk_alive() { [ -n "$(pidof gocsdk 2>/dev/null)" ]; }
 pids() { pidof "$1" 2>/dev/null | tr ' ' ','; }
+# $1 still exists, is not a zombie and its command line has $2 (a killed read stuck in the kernel
+# stays in state D; the name check keeps a reused pid from looking like the old process)
+pid_live() { [ -n "$1" ] && [ -r "/proc/$1/stat" ] && ! grep -q ') Z ' "/proc/$1/stat" 2>/dev/null && tr '\000' ' ' < "/proc/$1/cmdline" 2>/dev/null | grep -q "$2"; }
+# run the hostapd wrapper, wait for it at most 20 s; one that hangs (driver stuck in a dead SDIO bus)
+# is left behind instead of stopping every other check here, and no second one is started meanwhile
+hap_pid=''
+run_hostapd() {
+	if pid_live "$hap_pid" hostapd; then log "hostapd wrapper $hap_pid still running: not starting another"; return 0; fi
+	PATH="$HERE:$PATH" "$HERE/hostapd" -B "$1" </dev/null >>"$LOG" 2>&1 &
+	hap_pid=$!; n=0
+	while pid_live "$hap_pid" hostapd && [ $n -lt 20 ]; do sleep 1; n=$((n + 1)); done
+	pid_live "$hap_pid" hostapd && log "hostapd wrapper $hap_pid did not return in 20 s (left running)"
+	return 0
+}
 
 # t2cd: the forwarder binary to run (uploaded build first), its pid, and the nat rule it owns
 t2cd_bin() { if [ -x /tmp/t2cd ]; then echo /tmp/t2cd; elif [ -x "$HERE/t2cd" ]; then echo "$HERE/t2cd"; fi; }
@@ -93,16 +111,22 @@ irq_counts() { awk '/uart3/{u=$2} /sunxi-mmc1/{m=$2} END{print m"/"u}' /proc/int
 
 # TSF low word of the Wi-Fi MAC (register 0x560, microseconds, runs while the AP is up), read over
 # the SDIO bus by the driver. Prints 8 hex digits, "err" (the driver's bus-error values eaeaeaea /
-# ffffffff), "hang" (the read did not return in 8 s) or "none" (no driver entry).
+# ffffffff), "hang" (the read did not return in 8 s) or "none" (no driver entry), in $TSF_R: not
+# printed, because $(...) would run it in a subshell and lose probe_pid.
+probe_pid=''
 tsf_probe() {
-	[ -w "$RREG" ] || { echo none; return 0; }
+	[ -w "$RREG" ] || { TSF_R=none; return 0; }
+	# the last probe is still stuck in the driver: the bus is still dead, do not add another
+	if pid_live "$probe_pid" read_reg; then TSF_R=hang; return 0; fi
 	rm -f /tmp/t2c_probe
-	( echo "0x560 4" > "$RREG" 2>/dev/null; cat "$RREG" > /tmp/t2c_probe 2>/dev/null ) &
-	p=$!; n=0
-	while kill -0 $p 2>/dev/null && [ $n -lt 8 ]; do sleep 1; n=$((n + 1)); done
-	if kill -0 $p 2>/dev/null; then kill -9 $p 2>/dev/null; echo hang; return 0; fi
+	# one process from write to read (exec), so its pid is the one that can get stuck
+	sh -c 'echo "0x560 4" > "$1" 2>/dev/null; exec cat "$1"' t2c_probe "$RREG" > /tmp/t2c_probe 2>/dev/null &
+	probe_pid=$!; n=0
+	while pid_live "$probe_pid" read_reg && [ $n -lt 8 ]; do sleep 1; n=$((n + 1)); done
+	if pid_live "$probe_pid" read_reg; then kill -9 "$probe_pid" 2>/dev/null; TSF_R=hang; return 0; fi
+	probe_pid=''
 	v=$(sed -n 's/.*=0x//p' /tmp/t2c_probe 2>/dev/null | head -n 1)
-	case "$v" in ''|eaeaeaea|ffffffff|EAEAEAEA|FFFFFFFF) echo err ;; *) echo "$v" ;; esac
+	case "$v" in ''|eaeaeaea|ffffffff|EAEAEAEA|FFFFFFFF) TSF_R=err ;; *) TSF_R=$v ;; esac
 }
 
 # evidence of a dead radio, then a clean reboot (unless disabled or looping)
@@ -143,14 +167,18 @@ ap_rescue() {   # at most twice per boot (the second on 2.4 GHz); the wrapper pa
 	mode=''; [ $ap_n -ge 2 ] && mode=force24
 	if wd_render $mode; then
 		log "no AP at $now s (ui=$(pids tesla)$(pids t2cui) conf=$([ -r "$CONF" ] && echo yes || echo no) ui_relaunches=$hap_n): hostapd with $WDCONF, ch $ch (attempt $ap_n)"
-		PATH="$HERE:$PATH" "$HERE/hostapd" -B "$WDCONF" </dev/null >>"$LOG" 2>&1
+		run_hostapd "$WDCONF"
 	else
 		log "no AP at $now s and nothing to render one from (template or WIFI_NAME missing)"
 	fi
 }
+gave_up=''
 radio_dead() {
 	reason=$1
+	radio_bad_at=$now
 	cnt=$(cat "$CRASHCOUNT" 2>/dev/null); case "$cnt" in ''|*[!0-9]*) cnt=0 ;; esac
+	# reboots used up (or turned off) and the evidence already on flash: nothing new to write
+	if [ -n "$gave_up" ]; then log "radio still dead ($reason)"; return 0; fi
 	{
 		echo "=== $(date '+%m-%d %H:%M:%S') up=$now radio dead: $reason (auto-reboots so far: $cnt)"
 		echo "probe: $tsf_prev -> $tsf_now  irq(mmc1/uart3): $irq_prev -> $(irq_counts)  hostapd=$hap sta=$(grep -c 'aid=[1-9]' "$STA" 2>/dev/null)"
@@ -161,8 +189,8 @@ radio_dead() {
 	sz=$(wc -c < "$CRASH" 2>/dev/null); case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
 	[ "$sz" -gt 16384 ] && { tail -c 8192 "$CRASH" > "$CRASH.tmp" 2>/dev/null && mv "$CRASH.tmp" "$CRASH"; }
 	usb_rescue "radio dead"
-	if [ -f "$NOREBOOT" ]; then log "radio dead ($reason): evidence saved, auto-reboot disabled by flag"; sync; return 0; fi
-	if [ "$cnt" -ge 3 ]; then log "radio dead ($reason): evidence saved, not rebooting again ($cnt in a row)"; sync; return 0; fi
+	if [ -f "$NOREBOOT" ]; then gave_up=1; log "radio dead ($reason): evidence saved, auto-reboot disabled by flag"; sync; return 0; fi
+	if [ "$cnt" -ge 3 ]; then gave_up=1; log "radio dead ($reason): evidence saved, not rebooting again ($cnt in a row)"; sync; return 0; fi
 	echo $((cnt + 1)) > "$CRASHCOUNT" 2>/dev/null
 	log "radio dead ($reason): rebooting (auto-reboot $((cnt + 1)) of 3)"
 	sync
@@ -171,16 +199,18 @@ radio_dead() {
 
 # the chip must keep its TSF running while hostapd is up; 3 bad checks in a row (90 s) = dead
 tsf_prev=''; tsf_bad=0; irq_prev=''; tsf_now=''
+radio_bad_at=0; radio_good_at=0   # uptime of the last bad probe / of the last TSF seen advancing under hostapd
 radio_check() {
 	hap=0; hostapd_alive && hap=1
-	tsf_now=$(tsf_probe)
+	tsf_probe; tsf_now=$TSF_R
 	if [ -f /tmp/t2c_test_dead ]; then
 		tsf_bad=$((tsf_bad + 1)); log "wifi probe: test flag ($tsf_bad)"
 	else
 		case "$tsf_now" in
 			none) tsf_bad=0 ;;
-			err|hang) tsf_bad=$((tsf_bad + 1)); log "wifi probe: $tsf_now ($tsf_bad)" ;;
-			*) if [ "$hap" = 1 ] && [ "$tsf_now" = "$tsf_prev" ]; then tsf_bad=$((tsf_bad + 1)); log "wifi probe: TSF stuck at $tsf_now ($tsf_bad)"; else tsf_bad=0; fi ;;
+			err|hang) tsf_bad=$((tsf_bad + 1)); radio_bad_at=$now; log "wifi probe: $tsf_now ($tsf_bad)" ;;
+			*) if [ "$hap" = 1 ] && [ "$tsf_now" = "$tsf_prev" ]; then tsf_bad=$((tsf_bad + 1)); radio_bad_at=$now; log "wifi probe: TSF stuck at $tsf_now ($tsf_bad)"
+			   else tsf_bad=0; [ "$hap" = 1 ] && [ -n "$tsf_prev" ] && radio_good_at=$now; fi ;;
 		esac
 	fi
 	if [ $tsf_bad -ge 3 ]; then tsf_bad=0; radio_dead "$tsf_now"; fi
@@ -244,7 +274,7 @@ ui_drop_seen() {
 }
 
 goc_miss=0; hap_miss=0; goc_n=0; goc_win=0; hap_n=0; hap_win=0; tick=0; lines=0; dns_miss=0; dns_n=0; dns_win=0; ui_miss=0; ui_n=0; ui_win=0; ui_fallback=''; ap_miss=0; ap_n=0
-crash_reset=0
+crash_reset=0; ui_drop_at=-60; ui_drop_due=
 log "start bt_name=$BT_NAME dir=$HERE"
 echo 20 > /proc/sys/kernel/panic 2>/dev/null
 # keep the previous boot's UI log: this boot overwrites t2c_ui_saved.log within 2 minutes
@@ -293,7 +323,7 @@ while :; do
 				if [ $hap_n -lt $MAX_PER_HOUR ]; then
 					hap_n=$((hap_n + 1)); hap_miss=0
 					log "no hostapd for $((3 * PERIOD)) s, relaunch ($hap_n this hour)"
-					PATH="$HERE:$PATH" "$HERE/hostapd" -B "$CONF" </dev/null >>"$LOG" 2>&1
+					run_hostapd "$CONF"
 					[ $hap_n -ge 2 ] && usb_rescue "hostapd relaunched $hap_n times"
 				else
 					usb_rescue "hostapd gave up"
@@ -331,9 +361,16 @@ while :; do
 	fi
 	[ $((tick % 2)) -eq 0 ] && radio_check
 	[ $((tick % 4)) -eq 0 ] && health
-	if ui_drop_seen; then save_ui_log drop; elif [ $((tick % 8)) -eq 0 ]; then save_ui_log; fi
-	if [ $crash_reset -eq 0 ] && [ "$now" -ge 1800 ]; then
+	# flash (jffs2, 1.8 MB, holds the pairing and the Wi-Fi config): a drop is saved at once but at
+	# most once a minute (a reconnect loop would otherwise rewrite 16 KB every 15 s), the rest every 6 min
+	ui_drop_seen && ui_drop_due=1
+	if [ -n "$ui_drop_due" ] && [ $((now - ui_drop_at)) -ge 60 ]; then ui_drop_due=''; ui_drop_at=$now; save_ui_log drop
+	elif [ $((tick % 24)) -eq 0 ]; then save_ui_log; fi
+	# the reboot counter is cleared only by a radio that has been answering for 30 min: TSF seen
+	# advancing under hostapd and no bad probe since. Merely being up 30 min is not enough (after the
+	# 3 reboots the box stays up with a dead radio, and clearing then meant 3 more reboots every ~35 min).
+	if [ $crash_reset -eq 0 ] && [ "$now" -ge 1800 ] && [ $radio_good_at -gt $radio_bad_at ] && [ $((now - radio_bad_at)) -ge 1800 ]; then
 		crash_reset=1
-		c=$(cat "$CRASHCOUNT" 2>/dev/null); case "$c" in ''|0) ;; *) echo 0 > "$CRASHCOUNT" 2>/dev/null; log "30 min up: auto-reboot count reset" ;; esac
+		c=$(cat "$CRASHCOUNT" 2>/dev/null); case "$c" in ''|0) ;; *) echo 0 > "$CRASHCOUNT" 2>/dev/null; sync; log "radio healthy for 30 min: auto-reboot count reset" ;; esac
 	fi
 done

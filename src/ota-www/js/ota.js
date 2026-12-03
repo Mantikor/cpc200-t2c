@@ -159,6 +159,9 @@
 
   function $(id) { return document.getElementById(id); }
   function get(url) { return fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); }); }
+  // t2c.cgi actions that change something carry the per-boot token from ?a=info (CSRF guard)
+  function act(q) { return '/cgi-bin/t2c.cgi?a=' + q + '&t=' + encodeURIComponent((info && info.tok) || ''); }
+  function getOk(url) { return get(url).then(function (j) { if (j.code !== 0) throw new Error(j.msg || ('code ' + j.code)); return j; }); }
   function toast(msg, ms) {
     var el = $('toast'); el.textContent = msg; el.classList.remove('hidden');
     clearTimeout(toast.timer); toast.timer = setTimeout(function () { el.classList.add('hidden'); }, ms || 2500);
@@ -441,7 +444,7 @@
         if (!ok) { sel.value = prev; return; }
         if (info && info.wifi_edit) {
           // Same field the Tesla page writes (byte 5 of the settings file); the adapter reboots.
-          fetch('/cgi-bin/t2c.cgi?a=channel', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'ch=' + ch })
+          fetch(act('channel'), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'ch=' + ch })
             .then(function (r) { return r.json(); })
             .then(function (j) { if (j.code !== 0) throw new Error(j.msg || ('code ' + j.code)); waitForReboot(t('msg.rebooting')); })
             .catch(function (e) { toast(t('msg.fail') + ' (' + e.message + ')', 4000); sel.value = prev; });
@@ -453,7 +456,7 @@
     $('btn-reboot').onclick = function () {
       confirmBox(t('q.reboot')).then(function (ok) {
         if (!ok) return;
-        get('/cgi-bin/t2c.cgi?a=reboot').then(function () { waitForReboot(t('msg.rebooting')); })
+        getOk(act('reboot')).then(function () { waitForReboot(t('msg.rebooting')); })
           .catch(function (e) { toast(t('msg.fail') + ' (' + e.message + ')'); });
       });
     };
@@ -461,8 +464,8 @@
     function uiSwitch(stock) {
       confirmBox(t('q.ui')).then(function (ok) {
         if (!ok) return;
-        get('/cgi-bin/t2c.cgi?a=flag&f=ui_stock&v=' + (stock ? '1' : ''))
-          .then(function () { return get('/cgi-bin/t2c.cgi?a=reboot'); })
+        getOk(act('flag&f=ui_stock&v=' + (stock ? '1' : '')))
+          .then(function () { return getOk(act('reboot')); })
           .then(function () { waitForReboot(t('msg.rebooting')); })
           .catch(function (e) { toast(t('msg.fail') + ' (' + e.message + ')'); });
       });
@@ -482,7 +485,7 @@
     showFlags();
     // USB console: t2cd watches the flag (no reboot); the gadget comes up within a few seconds
     function usbSwitch(on) {
-      get('/cgi-bin/t2c.cgi?a=flag&f=usb&v=' + (on ? '1' : '')).then(function () { toast(t('msg.ok')); showFlags(); })
+      getOk(act('flag&f=usb&v=' + (on ? '1' : ''))).then(function () { toast(t('msg.ok')); showFlags(); })
         .catch(function (e) { toast(t('msg.fail') + ' (' + e.message + ')'); });
     }
     $('btn-usb-on').onclick = function () { usbSwitch(true); };
@@ -491,7 +494,7 @@
       confirmBox(t('q.reset')).then(function (ok) {
         if (!ok) return;
         // the device name lives outside the stock settings; forget it first (older CGI: ignored)
-        fetch('/cgi-bin/t2c.cgi?a=unname', { cache: 'no-store' }).catch(function () {}).then(function () {
+        fetch(act('unname'), { cache: 'no-store' }).catch(function () {}).then(function () {
           return get('/cgi-bin/index.cgi?id=set&rst=1');
         }).then(function (j) {
           if (j.code !== 0) throw new Error('code ' + j.code);
@@ -513,7 +516,7 @@
       if (!/^[A-Za-z0-9!@#$^*()_.,:;?~-]+$/.test(psk)) { toast(t('msg.psk_chars'), 4000); return; }
       confirmBox(t('q.wifi', { psk: psk })).then(function (ok) {
         if (!ok) return;
-        fetch('/cgi-bin/t2c.cgi?a=wifi', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'psk=' + psk })
+        fetch(act('wifi'), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'psk=' + psk })
           .then(function (r) { return r.json(); })
           .then(function (j) { if (j.code !== 0) throw new Error(j.msg || ('code ' + j.code)); waitForReboot(t('msg.rebooting')); })
           .catch(function (e) { toast(t('msg.fail') + ' (' + e.message + ')', 4000); });
@@ -524,7 +527,7 @@
       if (!/^[A-Za-z0-9_.-]([A-Za-z0-9 _.-]{0,10}[A-Za-z0-9_.-])?$/.test(name)) { toast(t('msg.name_chars'), 4000); return; }
       confirmBox(t('q.name', { name: name })).then(function (ok) {
         if (!ok) return;
-        fetch('/cgi-bin/t2c.cgi?a=name', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'name=' + name })
+        fetch(act('name'), { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'name=' + name })
           .then(function (r) { return r.json(); })
           .then(function (j) { if (j.code !== 0) throw new Error(j.msg || ('code ' + j.code)); waitForReboot(t('msg.rebooting')); })
           .catch(function (e) { toast(t('msg.fail') + ' (' + e.message + ')', 4000); });

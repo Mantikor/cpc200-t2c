@@ -270,7 +270,9 @@ self.onmessage = function (ev) {
     var off = d.off || 0, len = d.len === undefined ? d.data.byteLength - off : d.len;
     if (Module && len > 0) {
       try { decodeAU(new Uint8Array(d.data, off, len), !!d.lost, d.draw !== false); }
-      catch (e) { self.postMessage({ id: 'error', message: String(e && e.message) }); }
+      // One bad unit (a wasm trap on a corrupt slice) says nothing about the browser: report it
+      // as transient, so the app builds a fresh worker instead of giving up on H.264 for good.
+      catch (e) { self.postMessage({ id: 'error', message: 'decode: ' + String(e && e.message), transient: true }); }
     }
     self.postMessage({ id: 'done' });
   } else if (d.id === 'pause') {

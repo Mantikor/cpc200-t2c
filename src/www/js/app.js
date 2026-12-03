@@ -167,6 +167,7 @@
   /* What happened in the car can be read afterwards: the last EVENTS_MAX connection, takeover,
    * step-down and session events stay in localStorage (About › Recent events). */
   var EVENTS_MAX = 80;
+  var wsDown = 0;   // socket closes since the last open (protocol.js retries with a backoff)
   function logEvent(kind, detail) {
     var list = store.get('events', []);
     if (!Array.isArray(list)) list = [];
@@ -1333,9 +1334,14 @@
       })
       .on('pingtimeout', function () { logEvent('pingtimeout'); if (state.updating) updateFailed(); else if (state.link > 0) switchVideo(-1); })
       .on('superseded', onSuperseded)
-      .on('close', function (code) { logEvent('close', code === undefined ? 'dropped' : code); switchVideo(-1); })
-      .on('error', function () { logEvent('ws-error'); })
-      .on('open', function () { logEvent('open'); });
+      .on('close', function (code) {
+        // while the adapter stays away every retry ends here: log the first three, then every 20th
+        wsDown++;
+        if (wsDown <= 3 || wsDown % 20 === 0) logEvent('close', (code === undefined ? 'dropped' : code) + (wsDown > 3 ? ' x' + wsDown : ''));
+        switchVideo(-1);
+      })
+      .on('error', function () { if (wsDown < 3) logEvent('ws-error'); })
+      .on('open', function () { logEvent('open', wsDown > 3 ? 'after ' + wsDown + ' tries' : ''); wsDown = 0; });
 
     link.connect({ w: window.innerWidth, h: window.innerHeight, lang: navigator.language, nav: getTesla() });
   }

@@ -12,6 +12,13 @@ pub const SIZE: usize = 556;
 /// The password stock applies when the field is unset (it never writes it to the file).
 pub const DEFAULT_PSK: &str = "88888888";
 
+/// A password the page may set: 8-11 bytes (the 12-byte field keeps a terminator), printable ASCII
+/// without space. It ends up on a `wpa_passphrase=` line of hostapd.conf, so a newline or other
+/// control byte would add lines of its own; the car page and t2c.cgi already allow even less.
+pub fn psk_ok(s: &str) -> bool {
+    (8..=11).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_graphic())
+}
+
 #[derive(Clone)]
 pub struct Cfg {
     pub raw: [u8; SIZE],
@@ -121,7 +128,8 @@ impl Cfg {
     /// which is what left 26101719..23 adapters without an AP (NOTES).
     pub fn psk(&self) -> String {
         let s = field_str(&self.raw[8..20]);
-        if s.len() < 8 {
+        // a control byte (only an older build could have stored one) must not reach hostapd.conf
+        if s.len() < 8 || s.chars().any(|c| c.is_control()) {
             DEFAULT_PSK.to_string()
         } else {
             s
@@ -205,5 +213,19 @@ mod tests {
         // stale bytes after a shorter password's terminator do not leak in (stock reads a C string)
         c.raw[8..20].copy_from_slice(b"abcdefgh\0xyz");
         assert_eq!(c.psk(), "abcdefgh");
+        // a stored newline would inject a hostapd.conf line: the default applies instead
+        c.raw[8..20].copy_from_slice(b"abcdefgh\nx\0\0");
+        assert_eq!(c.psk(), DEFAULT_PSK);
+    }
+
+    #[test]
+    fn psk_ok_rules() {
+        assert!(psk_ok("abcd1234"));
+        assert!(psk_ok("Ab!@#$^*()_"));
+        assert!(!psk_ok("short7!"));
+        assert!(!psk_ok("twelve-chars"));
+        assert!(!psk_ok("abcd 1234"));
+        assert!(!psk_ok("abcd\n1234"));
+        assert!(!psk_ok("пароль12"));
     }
 }

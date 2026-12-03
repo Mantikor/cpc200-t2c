@@ -9,7 +9,7 @@ use std::sync::mpsc::{sync_channel, Receiver, Sender, SyncSender, TrySendError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::config::Cfg;
+use crate::config::{self, Cfg};
 use crate::log::Logger;
 use crate::protocol::{self as p, ClientMsg, Unit};
 use crate::status::SysInfo;
@@ -769,6 +769,10 @@ impl Session {
                 self.broadcast(p::S_BTLIST, b"");
                 // gocsdk answers with a PR line (tick sends the list then); this is the fallback
                 self.st.lock().unwrap_or_else(|e| e.into_inner()).btlist_at = Some(Instant::now() + Duration::from_millis(2500));
+            }
+            ClientMsg::WifiPsk(psk) if !config::psk_ok(&psk) => {
+                // the page filters already; anything else on the socket is refused, not truncated
+                self.note(format!("wifi password refused ({} bytes, 8-11 printable ASCII expected)", psk.len()));
             }
             ClientMsg::WifiPsk(psk) => {
                 {

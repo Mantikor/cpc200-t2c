@@ -60,6 +60,30 @@ mod imp {
         fn setsid() -> i32;
         fn kill(pid: i32, sig: i32) -> i32;
         fn poll(fds: *mut PollFd, nfds: u32, timeout: i32) -> i32;
+        fn setsockopt(fd: i32, level: i32, name: i32, val: *const i32, len: u32) -> i32;
+    }
+
+    /// TCP keepalive: probes after 30 s of silence, every 10 s, 3 unanswered = the peer is gone.
+    /// A laptop that left the hotspot sends no FIN; without this its session (and one of the
+    /// MAX_SESSIONS slots, the shell and its pty) would stay until the next reboot.
+    fn keepalive(sock: &TcpStream) {
+        const SOL_SOCKET: i32 = 1;
+        const SO_KEEPALIVE: i32 = 9;
+        const IPPROTO_TCP: i32 = 6;
+        const TCP_KEEPIDLE: i32 = 4;
+        const TCP_KEEPINTVL: i32 = 5;
+        const TCP_KEEPCNT: i32 = 6;
+        let fd = sock.as_raw_fd();
+        for (level, name, v) in [
+            (SOL_SOCKET, SO_KEEPALIVE, 1),
+            (IPPROTO_TCP, TCP_KEEPIDLE, 30),
+            (IPPROTO_TCP, TCP_KEEPINTVL, 10),
+            (IPPROTO_TCP, TCP_KEEPCNT, 3),
+        ] {
+            unsafe {
+                setsockopt(fd, level, name, &v, 4);
+            }
+        }
     }
     #[repr(C)]
     struct PollFd {
@@ -247,6 +271,7 @@ mod imp {
     }
 
     fn session(mut sock: TcpStream, peer: SocketAddr, log: Arc<Logger>) -> std::io::Result<()> {
+        keepalive(&sock);
         // peek at the first bytes: a command header means one-shot mode, anything else a pty shell
         sock.set_read_timeout(Some(Duration::from_millis(1500)))?;
         let mut first = Vec::new();

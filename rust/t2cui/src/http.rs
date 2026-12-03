@@ -405,7 +405,14 @@ impl Http {
         if w.write_all(hdr.as_bytes()).and_then(|_| w.flush()).is_err() {
             return;
         }
-        let _ = r.get_ref().set_read_timeout(Some(Duration::from_secs(30)));
+        // Liveness: a page that drove out of Wi-Fi range sends no FIN, and with nothing to write to
+        // it the socket would stay a "page" forever. After WS_PING of silence the server pings (the
+        // browser answers by itself, even in a hidden tab whose timers are throttled); nothing at
+        // all for WS_DEAD = gone.
+        const WS_PING: Duration = Duration::from_secs(20);
+        const WS_DEAD: Duration = Duration::from_secs(60);
+        let _ = r.get_ref().set_read_timeout(Some(WS_PING));
+        let mut last_rx = Instant::now();
         let (client, rx) = self.session.attach(peer);
         // writer: drains the client's queue; the reader loop below owns the socket's read half
         let writer_client = client.clone();
@@ -425,7 +432,11 @@ impl Http {
             })
             .ok();
         loop {
-            match ws::read_message(&mut r) {
+            let got = ws::read_message(&mut r);
+            if let Ok(Some(_)) = got {
+                last_rx = Instant::now();
+            }
+            match got {
                 Ok(Some((op, data))) => match op {
                     ws::OP_BINARY | ws::OP_TEXT => self.session.on_message(&client, &data),
                     ws::OP_PING => {
@@ -443,6 +454,11 @@ impl Http {
                     if !client.alive.load(Ordering::Relaxed) {
                         break;
                     }
+                    if last_rx.elapsed() >= WS_DEAD {
+                        self.session.log.log(&format!("ws #{}: nothing for {} s, closing", client.id, WS_DEAD.as_secs()));
+                        break;
+                    }
+                    client.send(ws::frame(ws::OP_PING, b"t2c"));
                 }
             }
             if !client.alive.load(Ordering::Relaxed) {

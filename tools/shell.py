@@ -7,7 +7,8 @@
                                             exit with its code; T2C_SHELL_TIMEOUT (s, default 60)
 
 The adapter opens the port while /mnt/UDISK/t2c_shell exists:
-    curl 'http://192.168.3.1/cgi-bin/t2c.cgi?a=flag&f=shell&v=1'   (v= empty closes it)
+    curl "http://192.168.3.1/cgi-bin/t2c.cgi?a=flag&f=shell&v=1&t=TOKEN"   (v= empty closes it)
+TOKEN is "tok" from http://192.168.3.1/cgi-bin/t2c.cgi?a=info (new on every boot).
 Window size is sent as a `\\x1dWS rows cols\\n` header and again on every resize. Ctrl-] quits.
 """
 import os
@@ -98,7 +99,8 @@ def main():
         sock = socket.create_connection((host, port), timeout=5)
     except OSError as e:
         sys.exit("cannot connect to %s:%d (%s) -- is the t2c_shell flag set? "
-                 "curl 'http://%s/cgi-bin/t2c.cgi?a=flag&f=shell&v=1'" % (host, port, e, host))
+                 "curl \"http://%s/cgi-bin/t2c.cgi?a=flag&f=shell&v=1&t=TOKEN\" "
+                 "(TOKEN = \"tok\" from ?a=info)" % (host, port, e, host))
     sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     if put is not None:
         put_file(sock, put[0], put[1])

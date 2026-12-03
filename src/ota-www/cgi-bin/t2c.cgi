@@ -26,13 +26,20 @@
 #                           the firmware's copy from the next boot / ?a=t2cd_restart; ?a=unput&f=t2cd removes it
 #   GET  ?a=t2cd_restart    stop t2cd and start the current binary (uploaded one first)
 #   GET  ?a=rootfs          raw dump of the rootfs partition (/dev/mtdblock4, squashfs) for a cross-link sysroot
+#
+# Every action that changes something needs &t=<token>: "tok" in the ?a=info reply, random per boot
+# (/tmp/t2c_token). Another web page open in the same browser can make the browser send a request
+# here (an <img>, a form), but cannot read the info reply, so it cannot reboot the adapter, change
+# the password or turn on the shell. Read-only actions (info, log, cat, top, rootfs) need none.
+#   curl "http://192.168.3.1/cgi-bin/t2c.cgi?a=flag&f=shell&v=1&t=$(curl -s http://192.168.3.1/cgi-bin/t2c.cgi?a=info | sed 's/.*"tok":"\([^"]*\)".*/\1/')"
 
-A=''; F=''; V=''
+A=''; F=''; V=''; T=''
 OLDIFS=$IFS; IFS='&'
 for kv in $QUERY_STRING; do
   case "$kv" in
     a=*) A=${kv#a=} ;;
     f=*) F=${kv#f=} ;;
+    t=*) T=${kv#t=} ;;
     v=*) V=$(printf '%s' "${kv#v=}" | sed 's/%20/ /g; s/+/ /g') ;;
   esac
 done
@@ -45,6 +52,28 @@ num() { case "$1" in ''|*[!0-9]*) printf '0' ;; *) printf '%s' "$1" ;; esac; }
 
 HOSTAPD=/tmp/hostapd.conf
 NAMEFILE=/mnt/UDISK/t2c_name
+TOKFILE=/tmp/t2c_token
+
+# per-boot token (header); made on first use, 16 of [a-z0-9] from the kernel's random pool
+token() {
+  [ -s $TOKFILE ] || { tr -dc 'a-z0-9' < /dev/urandom 2>/dev/null | head -c 16 > $TOKFILE.$$ && mv $TOKFILE.$$ $TOKFILE; }
+  cat $TOKFILE 2>/dev/null
+}
+case "$A" in
+  info|log|cat|top|rootfs|'') ;;
+  *)
+    tok=$(token)
+    if [ -z "$tok" ] || [ "$T" != "$tok" ]; then
+      printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n{"code":9,"msg":"missing or stale token: reload the page"}'
+      exit 0
+    fi
+    ;;
+esac
+
+# reply first, then reboot; `reboot` only asks init, so if nothing happened 40 s later force it
+reboot_soon() {
+  ( sleep 2; sync; reboot || /sbin/reboot || busybox reboot; sleep 40; sync; reboot -f ) </dev/null >/dev/null 2>&1 &
+}
 
 case "$A" in
 info)
@@ -76,7 +105,7 @@ info)
   set -- $tp; printf ',"tmp":{"total_kb":%s,"used_kb":%s,"avail_kb":%s}' "$(num "$1")" "$(num "$2")" "$(num "$3")"
   printf ',"ssid":"%s","psk":"%s","channel":%s,"hostapd":%s,"clients":%s,"appver":"%s","lycfg":%s,"wifi_edit":%s' \
     "$(je "$ssid")" "$(je "$psk")" "$(num "$ch")" "$hap" "$(num "$cl")" "$(je "$appver")" "$lycfg" "$lycfg"
-  printf ',"devname":"%s","carname":"%s","btname":"%s","cpu_pct":%s,"cgi":4}' "$(je "$devname")" "$(je "$carname")" "$(je "$btname")" "$(num "$cpu")"
+  printf ',"devname":"%s","carname":"%s","btname":"%s","cpu_pct":%s,"cgi":5,"tok":"%s"}' "$(je "$devname")" "$(je "$carname")" "$(je "$btname")" "$(num "$cpu")" "$(token)"
   ;;
 wlanw)
   # write one of a few Realtek driver knobs: ?a=wlanw&f=log_level&v=4, f=country_code&v=KR,
@@ -189,7 +218,7 @@ rootfs)
   ;;
 reboot)
   json_hdr; printf '{"code":0}'
-  ( sleep 2; sync; reboot || /sbin/reboot || busybox reboot ) </dev/null >/dev/null 2>&1 &
+  reboot_soon
   ;;
 log)
   printf 'Content-Type: text/plain; charset=utf-8\r\nContent-Disposition: attachment; filename="t2c-log.txt"\r\nCache-Control: no-store\r\n\r\n'
@@ -263,11 +292,11 @@ wifi)
   if [ ! -f "$CFG" ] || [ "$(wc -c < "$CFG" | tr -d ' ')" -ne 556 ]; then printf '{"code":6,"msg":"config file missing; set a password from the Tesla screen first"}'; exit 0; fi
   { head -c 8 "$CFG"; printf '%s' "$psk"; i=$n; while [ "$i" -lt 12 ]; do printf '\000'; i=$((i+1)); done; tail -c +21 "$CFG"; } > "$CFG.new"
   if [ "$(wc -c < "$CFG.new" | tr -d ' ')" -ne 556 ]; then rm -f "$CFG.new"; printf '{"code":7,"msg":"write failed"}'; exit 0; fi
-  mv "$CFG.new" "$CFG" && sync
+  sync; mv "$CFG.new" "$CFG" && sync
   # Also patch the live hostapd config so the file on disk and in RAM agree; the reboot applies it.
   [ -f $HOSTAPD ] && sed -i "s/^wpa_passphrase=.*/wpa_passphrase=$psk/" $HOSTAPD 2>/dev/null
   printf '{"code":0}'
-  ( sleep 2; sync; reboot || /sbin/reboot || busybox reboot ) </dev/null >/dev/null 2>&1 &
+  reboot_soon
   ;;
 channel)
   CFG=/mnt/UDISK/lycfg.txt
@@ -279,9 +308,9 @@ channel)
   if [ ! -f "$CFG" ] || [ "$(wc -c < "$CFG" | tr -d ' ')" -ne 556 ]; then printf '{"code":6,"msg":"config file missing; set a password from the Tesla screen first"}'; exit 0; fi
   { head -c 5 "$CFG"; printf "\\$(printf '%03o' "$ch")"; tail -c +7 "$CFG"; } > "$CFG.new"
   if [ "$(wc -c < "$CFG.new" | tr -d ' ')" -ne 556 ]; then rm -f "$CFG.new"; printf '{"code":7,"msg":"write failed"}'; exit 0; fi
-  mv "$CFG.new" "$CFG" && sync
+  sync; mv "$CFG.new" "$CFG" && sync
   printf '{"code":0}'
-  ( sleep 2; sync; reboot || /sbin/reboot || busybox reboot ) </dev/null >/dev/null 2>&1 &
+  reboot_soon
   ;;
 name)
   CFG=/mnt/UDISK/lycfg.txt
@@ -294,15 +323,15 @@ name)
   case "$name" in ' '*|*' ') printf '{"code":5,"msg":"leading or trailing space"}'; exit 0 ;; esac
   n=$(printf '%s' "$name" | wc -c | tr -d ' ')
   if [ "$n" -gt 12 ]; then printf '{"code":4,"msg":"name must be 1-12 characters"}'; exit 0; fi
-  printf '%s' "$name" > $NAMEFILE.new && mv $NAMEFILE.new $NAMEFILE || { printf '{"code":7,"msg":"write failed"}'; exit 0; }
+  printf '%s' "$name" > $NAMEFILE.new && sync && mv $NAMEFILE.new $NAMEFILE || { printf '{"code":7,"msg":"write failed"}'; exit 0; }
   car=0
   if [ -f "$CFG" ] && [ "$(wc -c < "$CFG" | tr -d ' ')" -eq 556 ]; then
     { head -c 20 "$CFG"; printf '%s' "$name"; i=$n; while [ "$i" -lt 12 ]; do printf '\000'; i=$((i+1)); done; tail -c +33 "$CFG"; } > "$CFG.new"
-    if [ "$(wc -c < "$CFG.new" | tr -d ' ')" -eq 556 ]; then mv "$CFG.new" "$CFG" && car=1; else rm -f "$CFG.new"; fi
+    if [ "$(wc -c < "$CFG.new" | tr -d ' ')" -eq 556 ]; then sync; mv "$CFG.new" "$CFG" && car=1; else rm -f "$CFG.new"; fi
   fi
   sync
   printf '{"code":0,"car":%s}' "$car"
-  ( sleep 2; sync; reboot || /sbin/reboot || busybox reboot ) </dev/null >/dev/null 2>&1 &
+  reboot_soon
   ;;
 unname)
   rm -f $NAMEFILE; sync

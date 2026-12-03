@@ -73,7 +73,7 @@ class H(SimpleHTTPRequestHandler):
                                    'udisk': {'total_kb': 1824, 'used_kb': 612, 'avail_kb': 1212}, 'tmp': {'total_kb': 59932, 'used_kb': 4120, 'avail_kb': 55812},
                                    'ssid': STATE['name'], 'psk': STATE['psk'], 'channel': STATE['sig'], 'hostapd': 1, 'clients': 2,
                                    'appver': STATE['appver'], 'lycfg': 1, 'wifi_edit': int(self.server.wifi_edit),
-                                   'devname': STATE['devname'], 'carname': STATE['carname'], 'btname': STATE['btname'], 'cgi': 3})
+                                   'devname': STATE['devname'], 'carname': STATE['carname'], 'btname': STATE['btname'], 'cgi': 5, 'tok': 'mocktoken'})
             if a == 'unname':
                 STATE['devname'] = ''; return self._json({'code': 0})
             if a == 'reboot':
