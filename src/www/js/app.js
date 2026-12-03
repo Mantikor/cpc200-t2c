@@ -5,9 +5,9 @@
   var CONFIG = {
     // Firmware update server (<base>/<branch>/version.json). Fixed on purpose: the page
     // offers no way to install firmware from anywhere else. Empty = online updates off
-    // (no check button, no background check); set it to this project's release server,
-    // e.g. 'https://raw.githubusercontent.com/<owner>/<repo>/main/updates', to turn them on.
-    UPDATE_BASE_URL: '',
+    // (no check button, no background check). This fork's releases (tools/release.sh): the image
+    // is on the orphan "releases" branch, version.json on main. Keep in step with ota.js.
+    UPDATE_BASE_URL: 'https://raw.githubusercontent.com/Mantikor/cpc200-t2c/main/updates',
     // Background update check: first this long after the page connects, then at this interval.
     UPDATE_FIRST_MS: 30000,
     UPDATE_CHECK_MS: 6 * 3600 * 1000,

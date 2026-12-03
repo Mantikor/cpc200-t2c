@@ -60,9 +60,8 @@ update server, recovery with PhoenixSuit) is in [docs/UPSTREAM-README.md](docs/U
 - Languages: English, Русский, 한국어, 日本語 (Chinese removed, Russian added on both pages).
 
 **Other**
-- Online update check is **off** (`CONFIG.UPDATE_BASE_URL` is empty in `src/www/js/app.js` and
-  `src/ota-www/js/ota.js`): the upstream update server would install upstream releases over this
-  fork. Install from file works.
+- Online updates come from **this fork** (`CONFIG.UPDATE_BASE_URL` in `src/www/js/app.js` and
+  `src/ota-www/js/ota.js`), not from upstream, whose releases would replace this firmware.
 - Car page name: `http://t2c.internal/` (the old `http://carplay.internal/` still works) or
   `http://101.200.208.6/`.
 - Builds on Debian 12 (GNU `stat`, relative sysroot paths, clang from `PATH`).
@@ -78,7 +77,27 @@ update server, recovery with PhoenixSuit) is in [docs/UPSTREAM-README.md](docs/U
 
 From a computer on the adapter's Wi‑Fi: `tools/flash.sh build/T2C-tesla-ui.img --yes`.
 
+Later updates: on the car page *Settings → About → Check for updates*, or on the phone page
+*Software → Check for updates*. The page downloads the image from this repository, shows the
+release notes and installs only after you confirm.
+
 The installer page at `taylor224.github.io` installs **upstream** releases, not this fork.
+
+## Publish a release (update server)
+
+The update server is this GitHub repository: `updates/1508/version.json` on `main` says which
+version is current, the image itself is on the orphan `releases` branch (served by
+`raw.githubusercontent.com`, which a browser may download from; release assets it may not).
+On the build machine, once: install `gh`, `gh auth login`, `gh repo set-default Mantikor/cpc200-t2c`,
+and check that `git remote -v` shows this repository as `origin`. Then, after `cargo build`:
+
+```bash
+tools/release.sh YYMMDDNN [release-notes/NOTES.md]
+```
+
+It builds the image with that version, writes `version.json`, pushes the image to `releases`
+and `main`, and creates the GitHub release with the image attached. Optional `NOTES.ru.md`,
+`NOTES.ko.md`, `NOTES.ja.md` next to the notes file give the other languages of the notes.
 
 ## Set up Android Auto with internet for the car
 

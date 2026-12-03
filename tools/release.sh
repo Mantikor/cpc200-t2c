@@ -6,10 +6,11 @@
 # Steps: T2C_VERSION=YYMMDDNN tools/build.sh -> build/T2C-tesla-ui-YYMMDDNN.img
 #        write updates/1508/version.json (appver/tsl/url/msg/notes/history), commit, push main
 #        gh release create vYYMMDDNN with the image as asset
-# NOTES.md is the GitHub release text; it and NOTES.<lang>.md next to it (ko, ja, zh-CN, zh-TW)
+# NOTES.md is the GitHub release text; it and NOTES.<lang>.md next to it (ru, ko, ja)
 # also become the release notes the car page shows before an update (version.json "notes",
 # and "history" = the last 8 releases, so a car several versions behind sees every change).
-# Requires: gh (logged in), git remote "origin" on GitHub. Run from a checkout of main.
+# Requires: gh (logged in; in a fork `gh repo set-default <owner>/<repo>` so it does not pick the
+# parent), git remote "origin" = that repository. Run from a checkout of main.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 V="${1:?usage: release.sh YYMMDDNN [NOTES.md] [BASE_IMG]}"
@@ -33,7 +34,7 @@ else
   echo "== build $IMG"
   T2C_VERSION="$V" tools/build.sh "$BASE" "$IMG" | tail -3
 fi
-SHA=$(shasum -a 256 "$IMG" | cut -d' ' -f1)
+SHA=$( (sha256sum "$IMG" 2>/dev/null || shasum -a 256 "$IMG") | cut -d' ' -f1)
 SIZE=$(stat -c %s "$IMG" 2>/dev/null || stat -f %z "$IMG")
 
 echo "== updates/$BRANCH/version.json"
@@ -60,7 +61,7 @@ def page_text(path):
 notes = {}
 if notes_md and os.path.exists(notes_md):
     notes['en'] = page_text(notes_md)
-    for lang in ('ko', 'ja', 'zh-CN', 'zh-TW'):
+    for lang in ('ru', 'ko', 'ja'):
         q = re.sub(r'\.md$', '', notes_md) + '.' + lang + '.md'
         if os.path.exists(q): notes[lang] = page_text(q)
 appver = '%s.%s.1' % (v, branch)

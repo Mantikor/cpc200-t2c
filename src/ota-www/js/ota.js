@@ -9,7 +9,7 @@
     // <base>/<branch>/version.json, e.g. .../updates/1508/version.json (fixed: the page cannot
     // be pointed at another server). Empty = online check off: the "Check for updates" button
     // is hidden and only "Install from file" remains. Keep in step with src/www/js/app.js.
-    UPDATE_BASE_URL: ''
+    UPDATE_BASE_URL: 'https://raw.githubusercontent.com/Mantikor/cpc200-t2c/main/updates'
   };
   var CHANNELS = [6, 36, 40, 44, 48, 149, 153, 157, 161, 165];
   var CH40 = [36, 40, 44, 48, 149, 153, 157, 161];   // 5 GHz channels the hostapd wrapper runs at 40 MHz (valid HT40 pair)
