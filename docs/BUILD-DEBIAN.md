@@ -151,7 +151,7 @@ curl -F 'file=@build/T2C-tesla-ui-26112601.img;filename=update.img' 'http://192.
 ```
 
 Ответ `{"code": 0, "msg": "upload successful"}`, затем ~5 минут не отключать питание (A/B-резерва нет).
-Если Wi‑Fi адаптера не вернулся — восстановление через PhoenixSuit (README, раздел Recovery).
+Если Wi‑Fi адаптера не вернулся — восстановление через PhoenixSuit (раздел Recovery в docs/UPSTREAM-README.md).
 
 ## Если что-то пошло не так
 
