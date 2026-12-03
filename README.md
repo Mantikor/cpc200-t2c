@@ -199,12 +199,15 @@ and a page reload loop on resize. Carlinkit has not shipped a fix.
 - Settings: Devices, Cellular, Wi‑Fi (password/channel), Bluetooth modem, Display,
   Language, System (car name/icon), About (update, factory reset).
 
-**Languages**: English, 简体中文, 繁體中文, 한국어, 日本語 (client‑side; the adapter can
-only persist zh‑CN/zh‑TW/en, so the choice is kept in the browser's storage).
+**Languages**: English, Русский, 한국어, 日本語 (client‑side; the adapter can only persist
+en, so any other choice is kept in the browser's storage).
 
-**Firmware update server**: both pages read `<base>/<branch>/version.json` (branch `1508`),
-default base `https://raw.githubusercontent.com/taylor224/cpc200-t2c/main/updates`
-(`CONFIG.UPDATE_BASE_URL` in `src/www/js/app.js` and `src/ota-www/js/ota.js`). It is fixed:
+**Firmware update server**: **online updates are currently off** — `CONFIG.UPDATE_BASE_URL`
+is empty in `src/www/js/app.js` and `src/ota-www/js/ota.js`, so neither page checks for
+updates (the car page hides About → Update, the phone page hides "Check for updates";
+"Install from file" on the phone page still works). To turn them on, set both to this
+project's release server. When set, both pages read `<base>/<branch>/version.json` (branch `1508`),
+e.g. `https://raw.githubusercontent.com/<owner>/<repo>/main/updates`. It is fixed:
 neither page accepts another server (no URL parameter, no settings field), so nobody with
 access to the car's screen or the hotspot can point the updater at a foreign image.
 `updates/1508/version.json` carries `appver` (compared by the phone page), `tsl`

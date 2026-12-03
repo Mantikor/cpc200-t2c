@@ -4,8 +4,10 @@
 
   var CONFIG = {
     // Firmware update server (<base>/<branch>/version.json). Fixed on purpose: the page
-    // offers no way to install firmware from anywhere else.
-    UPDATE_BASE_URL: 'https://raw.githubusercontent.com/taylor224/cpc200-t2c/main/updates',
+    // offers no way to install firmware from anywhere else. Empty = online updates off
+    // (no check button, no background check); set it to this project's release server,
+    // e.g. 'https://raw.githubusercontent.com/<owner>/<repo>/main/updates', to turn them on.
+    UPDATE_BASE_URL: '',
     // Background update check: first this long after the page connects, then at this interval.
     UPDATE_FIRST_MS: 30000,
     UPDATE_CHECK_MS: 6 * 3600 * 1000,
@@ -781,6 +783,7 @@
   /* ---------------------------------------------------- firmware update */
 
   function updateBase() { return CONFIG.UPDATE_BASE_URL; }
+  function updatesEnabled() { return !!updateBase(); }
 
   // Versions compare by their date part (YYMMDDNN): appver "26101727.1508.1", tsl "26101727.5.4".
   function verNum(s) { return parseInt(String(s || '').substring(0, 8), 10) || 0; }
@@ -840,7 +843,7 @@
   // release only shows a banner on the home screen; installing stays the user's choice.
   var updateTimer = null;
   function scheduleUpdateCheck() {
-    if (updateTimer || !state.init || /test/.test(state.init.SW || '')) return;
+    if (updateTimer || !updatesEnabled() || !state.init || /test/.test(state.init.SW || '')) return;
     updateTimer = setTimeout(function run() {
       updateTimer = setTimeout(run, CONFIG.UPDATE_CHECK_MS);
       if (state.updating) return;
@@ -1246,6 +1249,7 @@
     $('btn-channel').onclick = channelDialog;
 
     $('btn-update').onclick = checkUpdate;
+    $('row-update').classList.toggle('hidden', !updatesEnabled());
     $('home-update').onclick = function () { if (state.updateAvail && requireLink()) showUpdate(state.updateAvail); };
     try { localStorage.removeItem('t2c.updateUrl'); } catch (e) { /* older builds stored a server override */ }
     $('usb-sw').onchange = function () { logEvent('usb', this.checked ? 'on' : 'off'); link.cmd(this.checked ? CMD.USB_ON : CMD.USB_OFF); };
