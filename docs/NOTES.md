@@ -1360,3 +1360,11 @@ size the browser reports in the confirm dialog, compares what `File.arrayBuffer(
 - Reboot from the page did nothing, the cable had to be pulled. Both reboot paths (t2cui's car-page
   command and `t2c.cgi` reboot_soon) now go `reboot`, then `reboot -f` after 15 s, then sysrq `b`,
   in a shell that ignores the TERM init sends on the way down (the watchdog already did this).
+- Confirmed in 26120307 (car test 2026-12-03): "Internet connection sharing" switched off twice;
+  each time gocsdk sent `NA`, t2cui asked again within ~1 s and got `NC` (113.90 NA -> 115.01 NC,
+  123.37 NA -> 123.92 NC), the tablet on the hotspot had internet again and the item reappeared
+  on the phone by itself. So NA does arrive on Android; the earlier no-recovery was the pre-fix
+  t2cui (the image then most likely carried a stale t2cui binary: build.sh packages whatever is in
+  target/ and does not run cargo). Side effect: while the phone is connected the per-device toggle
+  cannot keep the PAN off; turning off Bluetooth tethering on the phone does. Reboot from the page
+  works.
