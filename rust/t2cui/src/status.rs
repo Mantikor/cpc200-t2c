@@ -111,8 +111,11 @@ pub fn sh(cmd: &str) -> i32 {
     unsafe { system(c.as_ptr()) }
 }
 
+/// `reboot` only asks init, and init can hang (the watchdog has the same fallbacks): if the adapter
+/// is still up 15 s later the kernel is told directly, then through sysrq. Car test 2026-12-03:
+/// "reboot from the page does nothing, only pulling the cable helps".
 pub fn reboot() {
-    std::thread::spawn(|| sh("sync; sleep 1; reboot"));
+    std::thread::spawn(|| sh("trap '' HUP TERM; sync; sleep 1; reboot; sleep 15; sync; reboot -f; sleep 10; echo b > /proc/sysrq-trigger"));
 }
 
 /// gocsdk's pairing file `/mnt/UDISK/bt_conf.ini`: `addrN=`/`nameN=` pairs, `lastaddr=`,

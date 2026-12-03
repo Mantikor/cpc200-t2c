@@ -1345,3 +1345,18 @@ size the browser reports in the confirm dialog, compares what `File.arrayBuffer(
 `File.size`, retries a short read in 256 KB `slice()`s, and otherwise names both numbers
 ("the browser gave the page only X of Y bytes"), so the next try tells whether `File.size` itself is
 1 MiB (the picker / provider) or only the read is short (the browser's blob reader).
+
+## Android PAN: re-pair, the minute check, reboot fallbacks (2026-12-03)
+
+- Honor (Android 16): the phone listed the adapter with call audio / contacts but no "Internet
+  connection sharing" until it was unpaired and paired again with Bluetooth tethering on; after that
+  the tablet on the hotspot had internet. Android keeps the profile list from the pairing.
+- Tethering off and on again: no internet until the adapter was power-cycled, although t2cui asks
+  for the PAN after a drop. bt-pan evidently stays up with no PAN behind it (gocsdk is a userspace
+  stack, the interface is its own), and no NA reached t2cui or it was not acted on. PAN state now
+  comes from gocsdk only (NC/ND up, NA/DR/IS0 down), starts as "down" (the first AT#NC gets ND if
+  it is up), and while it is "up" AT#NC is sent once a minute as a check (ND at debug level).
+  To confirm on the next test: the `gocsdk:` lines around the switch.
+- Reboot from the page did nothing, the cable had to be pulled. Both reboot paths (t2cui's car-page
+  command and `t2c.cgi` reboot_soon) now go `reboot`, then `reboot -f` after 15 s, then sysrq `b`,
+  in a shell that ignores the TERM init sends on the way down (the watchdog already did this).

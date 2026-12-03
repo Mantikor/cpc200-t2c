@@ -102,7 +102,8 @@ impl Gocsdk {
             log,
             port: Mutex::new(None),
             bt_connected: AtomicBool::new(false),
-            pan_up: AtomicBool::new(pan_link()),
+            // unknown after a t2cui restart: the first AT#NC gets ND if the PAN is in fact up
+            pan_up: AtomicBool::new(false),
             lines: AtomicU64::new(0),
             last_nc_req: Mutex::new(None),
             last_line: Mutex::new(String::new()),
@@ -294,8 +295,13 @@ impl Gocsdk {
                 }
             }
             "ND" => {
-                self.log.log(&format!("gocsdk: {} (PAN already connected)", line));
-                self.pan_up.store(true, Ordering::Relaxed);
+                // also the answer to pan_loop's periodic check while the PAN is up: logged only
+                // when it tells something new
+                if !self.pan_up.swap(true, Ordering::Relaxed) {
+                    self.log.log(&format!("gocsdk: {} (PAN already connected)", line));
+                } else {
+                    self.log.dbg(&format!("gocsdk: {} (PAN still connected)", line));
+                }
             }
             "NA" => {
                 // PAN down. pan_loop asks for it again unless bt-pan is in fact still up.
@@ -337,11 +343,15 @@ impl Gocsdk {
     /// of 10-25. Only cheap sysfs reads happen every second; the phone-reconnect branch, bt_conf.ini
     /// reads and the 10 s spacing of repeated asks are as before.
     ///
-    /// Whether the PAN is up is read from the bt-pan interface itself. Up to 26120303 a running
-    /// `udhcpc` counted as "up", but `udhcpc -b` stays in the background after the PAN is gone, so
-    /// after the first drop (a CarPlay session restart, the phone out of range) the PAN was never
-    /// asked for again: the car stayed on the hotspot with no internet. An iPhone offers the PAN
+    /// Whether the PAN is up comes from gocsdk (NC/ND up; NA/DR/IS0 down). Up to 26120303 a
+    /// running `udhcpc` counted as "up", but `udhcpc -b` stays in the background after the PAN is
+    /// gone, so after the first drop the PAN was never asked for again. An iPhone offers the PAN
     /// again by itself, an Android phone (Bluetooth tethering) waits to be asked.
+    /// Neither a missing NA nor the interface can be trusted to show a drop (bt-pan is gocsdk's
+    /// own device and may stay up with no PAN behind it: car test 2026-12-03, tethering switched
+    /// off and on, no internet until a reboot), so while the PAN is "up" the loop asks AT#NC once a
+    /// minute anyway: gocsdk answers ND while it is connected and connects (NC) when it is not.
+    /// A bt-pan that disappears still counts as down at once.
     fn pan_loop(self: Arc<Self>) {
         let mut round = 0usize;
         let mut last_cc: Option<Instant> = None;
@@ -386,6 +396,15 @@ impl Gocsdk {
                 if pan_link() {
                     gone = 0;
                     asks = 0;
+                    let check_due = self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed() >= Duration::from_secs(60)).unwrap_or(true);
+                    if check_due {
+                        let mac = crate::status::bt_conf().last;
+                        *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+                        if mac.len() == 12 {
+                            self.log.dbg(&format!("gocsdk: PAN check (AT#NC{})", mac));
+                            self.send(&format!("AT#NC{}", mac));
+                        }
+                    }
                     continue;
                 }
                 // three checks in a row (~3 s): NC comes a moment before the interface is up
@@ -399,10 +418,6 @@ impl Gocsdk {
                 *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = None;
             }
             gone = 0;
-            if pan_link() {
-                self.pan_up.store(true, Ordering::Relaxed);
-                continue;
-            }
             // a phone that has just connected gets 3 s for its own service set-up first (the
             // 5 s loop used to give it 0-5 s at random); after a PAN drop the ask goes out at once
             if since.elapsed() < Duration::from_secs(3) {

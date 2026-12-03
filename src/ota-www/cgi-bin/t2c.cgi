@@ -70,9 +70,10 @@ case "$A" in
     ;;
 esac
 
-# reply first, then reboot; `reboot` only asks init, so if nothing happened 40 s later force it
+# reply first, then reboot; `reboot` only asks init, so if nothing happened 15 s later force it
+# (reboot -f, then sysrq); the subshell ignores the TERM that init sends everyone on the way down
 reboot_soon() {
-  ( sleep 2; sync; reboot || /sbin/reboot || busybox reboot; sleep 40; sync; reboot -f ) </dev/null >/dev/null 2>&1 &
+  ( trap '' HUP TERM; sleep 2; sync; reboot || /sbin/reboot || busybox reboot; sleep 15; sync; reboot -f; sleep 10; echo b > /proc/sysrq-trigger ) </dev/null >/dev/null 2>&1 &
 }
 
 case "$A" in
