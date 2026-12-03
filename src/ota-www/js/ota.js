@@ -39,7 +39,7 @@
     'sw.downloading': 'Downloading…', 'sw.uploading': 'Uploading to the adapter…', 'sw.installing': 'Installing — the adapter reboots twice, keep it powered',
     'sw.done': 'Update complete', 'sw.fail': 'Update failed', 'sw.rejected': 'The adapter rejected the file', 'sw.badfile': 'This file is not a complete firmware image ({d}). Copy the .img to the phone again and check its size.',
     'q.reboot': 'Reboot the adapter now?', 'q.reset': 'Reset all settings?\nBluetooth pairings and the Wi‑Fi password are erased and the adapter reboots.',
-    'q.channel': 'Switch the hotspot to channel {ch}?', 'q.install': 'Install version {v}?',
+    'q.channel': 'Switch the hotspot to channel {ch}?', 'q.install': 'Install version {v}?', 'sw.short': 'The browser gave the page only {got} of the file\'s {size} bytes. Pick the file again from internal storage (not Recent / cloud), or use another browser.',
     'q.wifi': 'Change the Wi‑Fi password to “{psk}”? The adapter reboots and the car and phone must join with the new password.',
     'msg.rebooting': 'Rebooting… this page reconnects by itself', 'msg.back': 'Adapter is back online', 'msg.offline': 'Adapter not reachable — join its Wi‑Fi',
     'msg.saved': 'Saved', 'msg.fail': 'Failed', 'msg.reset': 'Resetting… the hotspot name and password return to their defaults',
@@ -68,7 +68,7 @@
     'sw.downloading': '다운로드 중…', 'sw.uploading': '어댑터로 전송 중…', 'sw.installing': '설치 중 — 어댑터가 두 번 재부팅합니다. 전원을 유지하세요',
     'sw.done': '업데이트 완료', 'sw.fail': '업데이트 실패', 'sw.rejected': '어댑터가 파일을 거부했습니다', 'sw.badfile': '완전한 펌웨어 이미지가 아닙니다 ({d}). .img 파일을 다시 복사하고 크기를 확인하세요.',
     'q.reboot': '어댑터를 지금 재부팅할까요?', 'q.reset': '모든 설정을 초기화할까요?\n블루투스 페어링과 Wi‑Fi 비밀번호가 지워지고 어댑터가 재부팅됩니다.',
-    'q.channel': '핫스팟을 {ch} 채널로 바꿀까요?', 'q.install': '버전 {v}을(를) 설치할까요?',
+    'q.channel': '핫스팟을 {ch} 채널로 바꿀까요?', 'q.install': '버전 {v}을(를) 설치할까요?', 'sw.short': '브라우저가 파일 {size} 바이트 중 {got} 바이트만 넘겨주었습니다. 내부 저장소에서 파일을 다시 선택하거나(최근 항목/클라우드 제외) 다른 브라우저를 사용하세요.',
     'q.wifi': 'Wi‑Fi 비밀번호를 “{psk}”(으)로 바꿀까요? 어댑터가 재부팅되고 차량과 폰을 새 비밀번호로 다시 연결해야 합니다.',
     'msg.rebooting': '재부팅 중… 이 페이지가 자동으로 다시 연결됩니다', 'msg.back': '어댑터가 다시 켜졌습니다', 'msg.offline': '어댑터에 연결할 수 없습니다 — 어댑터 Wi‑Fi에 접속하세요',
     'msg.saved': '저장됨', 'msg.fail': '실패', 'msg.reset': '초기화 중… 핫스팟 이름과 비밀번호가 기본값으로 돌아갑니다',
@@ -97,7 +97,7 @@
     'sw.downloading': 'ダウンロード中…', 'sw.uploading': 'アダプターへ転送中…', 'sw.installing': 'インストール中 — アダプターは 2 回再起動します。電源を切らないでください',
     'sw.done': '更新完了', 'sw.fail': '更新に失敗しました', 'sw.rejected': 'アダプターがファイルを拒否しました', 'sw.badfile': '完全なファームウェアイメージではありません ({d})。.img をもう一度コピーしてサイズを確認してください。',
     'q.reboot': 'アダプターを今すぐ再起動しますか？', 'q.reset': 'すべての設定を初期化しますか？\nBluetooth のペアリングと Wi‑Fi パスワードが消去され、アダプターが再起動します。',
-    'q.channel': 'ホットスポットをチャンネル {ch} に切り替えますか？', 'q.install': 'バージョン {v} をインストールしますか？',
+    'q.channel': 'ホットスポットをチャンネル {ch} に切り替えますか？', 'q.install': 'バージョン {v} をインストールしますか？', 'sw.short': 'ブラウザーはファイル {size} バイトのうち {got} バイトしか渡しませんでした。内部ストレージから選び直す（最近/クラウド以外）か、別のブラウザーを使ってください。',
     'q.wifi': 'Wi‑Fi パスワードを「{psk}」に変更しますか？ アダプターが再起動し、車とスマートフォンは新しいパスワードで接続し直す必要があります。',
     'msg.rebooting': '再起動中… このページは自動で再接続します', 'msg.back': 'アダプターがオンラインに戻りました', 'msg.offline': 'アダプターに接続できません — アダプターの Wi‑Fi に接続してください',
     'msg.saved': '保存しました', 'msg.fail': '失敗', 'msg.reset': '初期化中… ホットスポット名とパスワードは既定値に戻ります',
@@ -127,7 +127,7 @@
     'sw.downloading': 'Загрузка…', 'sw.uploading': 'Передача на адаптер…', 'sw.installing': 'Установка — адаптер дважды перезагрузится, не отключайте питание',
     'sw.done': 'Обновление завершено', 'sw.fail': 'Обновление не удалось', 'sw.rejected': 'Адаптер отклонил файл', 'sw.badfile': 'Файл не является целым образом прошивки ({d}). Скопируйте .img на телефон заново и проверьте его размер.',
     'q.reboot': 'Перезагрузить адаптер сейчас?', 'q.reset': 'Сбросить все настройки?\nСопряжения Bluetooth и пароль Wi‑Fi будут удалены, адаптер перезагрузится.',
-    'q.channel': 'Переключить точку доступа на канал {ch}?', 'q.install': 'Установить версию {v}?',
+    'q.channel': 'Переключить точку доступа на канал {ch}?', 'q.install': 'Установить версию {v}?', 'sw.short': 'Браузер отдал странице только {got} из {size} байт файла. Выберите файл заново из внутренней памяти (не из «Недавних» и не из облака) или откройте страницу в другом браузере.',
     'q.wifi': 'Сменить пароль Wi‑Fi на «{psk}»? Адаптер перезагрузится, машине и телефону нужно будет подключиться с новым паролем.',
     'msg.rebooting': 'Перезагрузка… страница переподключится сама', 'msg.back': 'Адаптер снова в сети', 'msg.offline': 'Адаптер недоступен — подключитесь к его Wi‑Fi',
     'msg.saved': 'Сохранено', 'msg.fail': 'Ошибка', 'msg.reset': 'Сброс… имя и пароль точки доступа вернутся к заводским',
@@ -401,6 +401,36 @@
     return 'cut off at ' + b.length + ' B';
   }
 
+  /* A phone (Honor, 2026-12-03) sent exactly 1 MiB of a complete 8.7 MB file. Read the whole file
+   * first; if the browser hands over less than File.size, read it again in 256 KB slices (a
+   * different path through the browser's blob reader) before giving up with both numbers. */
+  function readFile(f) {
+    function sliced() {
+      var CH = 262144, parts = [], off = 0;
+      function joined() {
+        var out = new Uint8Array(off), p = 0;
+        parts.forEach(function (c) { out.set(c, p); p += c.length; });
+        return out;
+      }
+      return (function next() {
+        if (off >= f.size) return joined();
+        return f.slice(off, Math.min(f.size, off + CH)).arrayBuffer().then(function (b) {
+          if (!b.byteLength) return joined();   // the browser has nothing more to give
+          parts.push(new Uint8Array(b)); off += b.byteLength; return next();
+        });
+      })();
+    }
+    function short(got) { return new Error(t('sw.short', { got: got.toLocaleString(), size: f.size.toLocaleString() })); }
+    return f.arrayBuffer().then(function (b) {
+      if (b.byteLength === f.size) return new Uint8Array(b);
+      var first = b.byteLength;
+      return sliced().then(function (u) {
+        if (u.length === f.size) return u;
+        throw short(Math.max(first, u.length));
+      });
+    });
+  }
+
   function upload(bytes) {
     var bad = checkImage(bytes);
     if (bad) return Promise.reject(new Error(t('sw.badfile', { d: bad })));
@@ -571,9 +601,10 @@
     };
     $('in-file').onchange = function () {
       var f = this.files && this.files[0]; this.value = ''; if (!f) return;
-      confirmBox(t('q.install', { v: f.name })).then(function (ok) {
+      // the size the browser reports is shown, so a short copy is visible before anything is sent
+      confirmBox(t('q.install', { v: f.name + ' · ' + f.size.toLocaleString() + ' B' })).then(function (ok) {
         if (!ok) return;
-        install(function () { return f.arrayBuffer().then(function (b) { return new Uint8Array(b); }); }, true);
+        install(function () { return readFile(f); }, true);
       });
     };
 

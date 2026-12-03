@@ -1340,3 +1340,8 @@ went `ly_update_status` 1 (red blinking, checking) -> 5 (failure) and the LEDs b
 copy on the phone (or what the browser read of it) was cut off. The page now walks the image
 (`<md5>  update.swu` line + cpio newc entries up to `TRAILER!!!`) before sending it and refuses an
 incomplete file with its size, both for a chosen file and a downloaded update.
+The file on the phone was complete, so the browser itself handed over 1 MiB. The page now shows the
+size the browser reports in the confirm dialog, compares what `File.arrayBuffer()` returned with
+`File.size`, retries a short read in 256 KB `slice()`s, and otherwise names both numbers
+("the browser gave the page only X of Y bytes"), so the next try tells whether `File.size` itself is
+1 MiB (the picker / provider) or only the read is short (the browser's blob reader).
