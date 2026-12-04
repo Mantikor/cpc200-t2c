@@ -2,15 +2,21 @@
   "appver": "26120405.1508.1",
   "tsl": "26120405.5.4",
   "url": "https://raw.githubusercontent.com/Mantikor/cpc200-t2c/releases/1508/T2C-tesla-ui-26120405.img",
-  "msg": "T2C Tesla UI build 26120405",
+  "msg": "Android Auto picture with correct proportions: round icons stay round in the window and in full screen.",
   "release": "https://github.com/Mantikor/cpc200-t2c/releases/tag/v26120405",
-  "notes": {},
+  "notes": {
+    "en": "Android Auto picture with correct proportions: round icons stay round in the window and in full screen.\n\n• Android Auto: the picture is fitted to the physical shape of the running session. The boot session used a preset whose millimetres are almost square, and the picture came out about 1.3× too wide. Resizing the browser now only adds margins.\n• The adapter remembers the session size the car page asked for and starts the next session with it after a reboot: no margins and an Android Auto layout for the browser window.\n• Settings: \"Current session size\" shows the running size, and the next one after an arrow when it differs. Wide button rows (picture quality) wrap below the text instead of squeezing it.\n• Languages: English and Russian only (car page, phone page, installer). Unused pictures removed and icons compressed: the firmware has ~170 KB of free space again.",
+    "ru": "Картинка Android Auto с правильными пропорциями: круглые значки остаются круглыми и в окне, и на весь экран.\n\n• Android Auto: картинка вписывается по физической форме работающей сессии. Сессия при загрузке стартовала с пресетом, у которого миллиметры почти квадратные, и картинка выходила примерно в 1,3 раза шире. Изменение размера браузера теперь только добавляет поля.\n• Адаптер запоминает размер сессии, который запросила страница в машине, и после перезагрузки начинает с него следующую сессию: без полей и с раскладкой Android Auto под окно браузера.\n• Настройки: «Текущий размер сессии» показывает реальный размер, а через стрелку — следующий, если он другой. Широкие ряды кнопок (качество изображения) переносятся под текст, а не сжимают его.\n• Языки: только английский и русский (страница в машине, страница телефона, инсталлятор). Неиспользуемые картинки удалены, иконки сжаты: в прошивке снова около 170 КБ свободного места."
+  },
   "history": [
     {
       "v": "26120405.1508.1",
       "date": "2026-12-04",
-      "msg": "T2C Tesla UI build 26120405",
-      "notes": {}
+      "msg": "Android Auto picture with correct proportions: round icons stay round in the window and in full screen.",
+      "notes": {
+        "en": "Android Auto picture with correct proportions: round icons stay round in the window and in full screen.\n\n• Android Auto: the picture is fitted to the physical shape of the running session. The boot session used a preset whose millimetres are almost square, and the picture came out about 1.3× too wide. Resizing the browser now only adds margins.\n• The adapter remembers the session size the car page asked for and starts the next session with it after a reboot: no margins and an Android Auto layout for the browser window.\n• Settings: \"Current session size\" shows the running size, and the next one after an arrow when it differs. Wide button rows (picture quality) wrap below the text instead of squeezing it.\n• Languages: English and Russian only (car page, phone page, installer). Unused pictures removed and icons compressed: the firmware has ~170 KB of free space again.",
+        "ru": "Картинка Android Auto с правильными пропорциями: круглые значки остаются круглыми и в окне, и на весь экран.\n\n• Android Auto: картинка вписывается по физической форме работающей сессии. Сессия при загрузке стартовала с пресетом, у которого миллиметры почти квадратные, и картинка выходила примерно в 1,3 раза шире. Изменение размера браузера теперь только добавляет поля.\n• Адаптер запоминает размер сессии, который запросила страница в машине, и после перезагрузки начинает с него следующую сессию: без полей и с раскладкой Android Auto под окно браузера.\n• Настройки: «Текущий размер сессии» показывает реальный размер, а через стрелку — следующий, если он другой. Широкие ряды кнопок (качество изображения) переносятся под текст, а не сжимают его.\n• Языки: только английский и русский (страница в машине, страница телефона, инсталлятор). Неиспользуемые картинки удалены, иконки сжаты: в прошивке снова около 170 КБ свободного места."
+      }
     },
     {
       "v": "26120402.1508.1",
