@@ -98,7 +98,7 @@
     hasCell: true,
     sessWanted: null,      // session size the running session was asked with
     sessNext: null,        // override the adapter holds for the next session start (follows the window)
-    sessRun: null,         // [w, h] the running session was started with, as t2cui reports it
+    sessRun: null,         // [w, h, mm_w, mm_h] the running session was started with (t2cui)
     sessSig: '', sessRestartAt: 0, sessNew: false, sessMismatch: 0,
     aa: false              // the picture is Android Auto (fixed resolution, shown stretched)
   };
@@ -556,14 +556,15 @@
     });
   }
 
-  /** Proportions an Android Auto picture is shown with: those of the RUNNING session, which the
-   *  phone drew it for. t2cui starts the session at boot with its preset (1376x1072), before any
-   *  page sent an override, and a resize changes only the next session's size; stretching the
-   *  picture to the current window instead squeezed it out of shape in full screen and in the
-   *  window alike (car, 2026-12-04). Without a report from t2cui (older builds): the size this
-   *  page asked for, then the viewport. */
+  /** Proportions an Android Auto picture is shown with: the PHYSICAL shape (mm) of the RUNNING
+   *  session, which the phone drew it for. A resize changes only the next session's size, and the
+   *  phone lays out for the millimetres, not the pixels: the boot preset 1376x1072 px / 344x330 mm
+   *  came out 1.3x too wide when stretched to the pixel shape (car, 2026-12-04; the sizes this
+   *  page sends have the same shape in px and mm). Without a report from t2cui (older builds):
+   *  the size this page asked for, then the viewport. */
   function aaDisplaySize() {
-    if (state.sessRun) return state.sessRun;
+    var r = state.sessRun;
+    if (r) return r[2] > 0 && r[3] > 0 ? [r[2], r[3]] : [r[0], r[1]];
     var ss = state.sessWanted || state.sessNext;
     return ss ? [ss.w, ss.h] : [window.innerWidth || 1, window.innerHeight || 1];
   }
@@ -571,11 +572,11 @@
   /** The running session size from t2cui's init / link JSON ("sess": [w, h], 0x0 before the first). */
   function noteRunningSession(j) {
     var r = j && j.sess;
-    var run = r && r[0] > 0 && r[1] > 0 ? [r[0], r[1]] : null;
-    var same = run && state.sessRun && run[0] === state.sessRun[0] && run[1] === state.sessRun[1];
+    var run = r && r[0] > 0 && r[1] > 0 ? [r[0], r[1], r[2] || 0, r[3] || 0] : null;
+    var same = run && state.sessRun && run.join('x') === state.sessRun.join('x');
     if (same || (!run && !state.sessRun)) return;
     state.sessRun = run;
-    if (run) logEvent('session', 'running ' + run[0] + 'x' + run[1]);
+    if (run) logEvent('session', 'running ' + run[0] + 'x' + run[1] + ' ' + run[2] + 'x' + run[3] + 'mm');
     if (state.aa && presenter) { var d = aaDisplaySize(); presenter.setDisplaySize(d[0], d[1]); }
     renderSessionInfo();
   }

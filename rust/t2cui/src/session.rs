@@ -177,6 +177,39 @@ pub fn usb_flag() -> bool {
     std::path::Path::new(USB_FLAG).exists()
 }
 
+/// The page's last session size, kept across reboots. t2cui starts the session at boot, before any
+/// page is connected: without this the boot session always had the 1376x1072 / 344x330 mm preset,
+/// whose millimetres are almost square. Android Auto lays out and draws for the physical shape, so
+/// its picture came out about 1.3x too wide in the Tesla window (car, 2026-12-04).
+pub const SESSION_FILE: &str = "/mnt/UDISK/t2c_session";
+
+fn load_override() -> Option<Override> {
+    let s = std::fs::read_to_string(SESSION_FILE).ok()?;
+    let v: Vec<u32> = s.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+    match v.as_slice() {
+        &[w, h, mm_w, mm_h] if (320..=4096).contains(&w) && (240..=4096).contains(&h) && mm_w > 0 && mm_h > 0 && mm_w <= 255 && mm_h <= 255 => {
+            Some(Override { w: w as u16, h: h as u16, mm_w: mm_w as u8, mm_h: mm_h as u8 })
+        }
+        _ => None,
+    }
+}
+
+/// Written only when the size changes (a few times per drive at most: browser full screen <-> window).
+fn save_override(o: Option<Override>) -> std::io::Result<()> {
+    match o {
+        Some(o) => {
+            let tmp = format!("{}.tmp", SESSION_FILE);
+            std::fs::write(&tmp, format!("{} {} {} {}
+", o.w, o.h, o.mm_w, o.mm_h))?;
+            std::fs::rename(&tmp, SESSION_FILE)
+        }
+        None => match std::fs::remove_file(SESSION_FILE) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+            _ => Ok(()),
+        },
+    }
+}
+
 pub const RESTART_GAP: Duration = Duration::from_secs(10);
 pub const KEYREQ_GAP: Duration = Duration::from_millis(2000);
 
@@ -194,7 +227,7 @@ impl Session {
                 clients: Vec::new(),
                 current: None,
                 next_id: 1,
-                override_: None,
+                override_: load_override(),
                 codec: None,
                 last_hello: None,
                 last_keyreq: None,
@@ -437,8 +470,9 @@ impl Session {
         let st = self.st.lock().unwrap_or_else(|e| e.into_inner());
         // sess: the size the running session was started with (0x0 before the first). Android Auto
         // draws its fixed-resolution picture for that shape, so the car page stretches it to it.
-        let (sw, sh) = st.running.as_ref().map(|r| (r.w, r.h)).unwrap_or((0, 0));
-        format!("{{\"link\": {}, \"phone\": {}, \"sess\": [{}, {}]}}", st.link, st.phone, sw, sh)
+        // mm too: Android Auto draws for the physical shape (mm_w x mm_h), not the pixel one.
+        let (sw, sh, mw, mh) = st.running.as_ref().map(|r| (r.w, r.h, r.mm_w, r.mm_h)).unwrap_or((0, 0, 0, 0));
+        format!("{{\"link\": {}, \"phone\": {}, \"sess\": [{}, {}, {}, {}]}}", st.link, st.phone, sw, sh, mw, mh)
     }
 
     fn set_link(&self, link: u8) {
@@ -765,8 +799,18 @@ impl Session {
             }
             ClientMsg::Override { w, h, mm_w, mm_h } => {
                 let o = if w == 0 { None } else { Some(Override { w, h, mm_w, mm_h }) };
-                self.st.lock().unwrap_or_else(|e| e.into_inner()).override_ = o;
+                let changed = {
+                    let mut st = self.st.lock().unwrap_or_else(|e| e.into_inner());
+                    let c = st.override_ != o;
+                    st.override_ = o;
+                    c
+                };
                 self.note(format!("session override {:?}", o));
+                if changed {
+                    if let Err(e) = save_override(o) {
+                        self.log.log(&format!("session override: save {}: {}", SESSION_FILE, e));
+                    }
+                }
             }
             ClientMsg::BtConnect(mac) => self.bt_op("connect", &mac),
             ClientMsg::BtDisconnect(mac) => self.bt_op("disconnect", &mac),
@@ -994,12 +1038,13 @@ impl Session {
         let i = &self.info;
         let auto = cfg.auto();
         format!(
-            "{{\"link\": {}, \"phone\": {}, \"bt\": {}, \"auto\": {}, \"ssid\": {}, \"psk\": {}, \"ch\": {}, \"sh\": {}, \"night\": {}, \"pixel\": {}, \"driver\": {}, \"fps\": {}, \"vid\": {}, \"icons\": {}, \"icon\": {}, \"name\": {}, \"lan\": {}, \"SN\": \"TesPush_T2C\", \"SW\": {}, \"LY\": {}, \"HW\": {}, \"MD\": {}, \"imei\": \"\", \"ccid\": \"\", \"btnet\": {}, \"wifi\": {}, \"bl\": 0, \"online\": {}, \"usb\": {}, \"sess\": [{}, {}], \"ui\": \"rust\"}}",
+            "{{\"link\": {}, \"phone\": {}, \"bt\": {}, \"auto\": {}, \"ssid\": {}, \"psk\": {}, \"ch\": {}, \"sh\": {}, \"night\": {}, \"pixel\": {}, \"driver\": {}, \"fps\": {}, \"vid\": {}, \"icons\": {}, \"icon\": {}, \"name\": {}, \"lan\": {}, \"SN\": \"TesPush_T2C\", \"SW\": {}, \"LY\": {}, \"HW\": {}, \"MD\": {}, \"imei\": \"\", \"ccid\": \"\", \"btnet\": {}, \"wifi\": {}, \"bl\": 0, \"online\": {}, \"usb\": {}, \"sess\": [{}, {}, {}, {}], \"ui\": \"rust\"}}",
             st.link, st.phone, p::js(&i.bt_name), auto, p::js(&i.ssid), p::js(&cfg.psk()), cfg.channel(),
             0, cfg.night(), cfg.pixel(), cfg.driver(), cfg.fps(),
             cfg.mode() == 1, i.icons, p::js(&cfg.icon()), p::js(&cfg.name()), cfg.lang(), p::js(&i.sw), p::js(&i.ly), p::js(&i.hw), p::js(&i.md),
             cfg.btnet(), p::js(&i.wifi_mac), cfg.online, usb_flag(),
-            st.running.as_ref().map_or(0, |r| r.w), st.running.as_ref().map_or(0, |r| r.h)
+            st.running.as_ref().map_or(0, |r| r.w), st.running.as_ref().map_or(0, |r| r.h),
+            st.running.as_ref().map_or(0, |r| r.mm_w), st.running.as_ref().map_or(0, |r| r.mm_h)
         )
     }
 
