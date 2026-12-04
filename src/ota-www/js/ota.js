@@ -46,65 +46,6 @@
     'msg.psk_short': 'Password must be 8–11 characters', 'msg.psk_chars': 'Unsupported character in password', 'msg.ok': 'Done',
     'sec.phone': 'CarPlay · Android Auto', 'link.go': 'Open phone screen', 'link.hint': 'Phone screen page on this adapter (port 8080): open it from the car browser or any device on the hotspot.'
   };
-  T.ko = {
-    'cp.name': '기기 이름', 'cp.name_now': '현재: 블루투스 {bt} · CarPlay {car}',
-    'cp.name_hint': '휴대폰 Bluetooth 목록과 CarPlay 차량 이름으로 표시됩니다. 영문·숫자·공백·_ . - 최대 12자. 저장하면 어댑터가 재부팅되며, Wi‑Fi 네트워크 이름은 그대로입니다.',
-    'q.name': '어댑터 이름을 “{name}”(으)로 바꿀까요? 어댑터가 재부팅됩니다.', 'msg.name_chars': '영문·숫자·공백·_ . - 로 1–12자 (앞뒤 공백 불가)',
-    'stg.download': '다운로드', 'stg.upload': '전송', 'stg.verify': '검사', 'stg.write': '쓰기 · 재부팅', 'stg.done': '완료',
-    'sw.verifying': '어댑터가 이미지를 검사하고 준비하는 중', 'sw.writing': '펌웨어 쓰는 중 — 어댑터 Wi‑Fi가 1분쯤 꺼집니다. 이 페이지가 다시 연결될 때까지 기다립니다',
-    'sw.elapsed': '경과 {t}', 'sw.left': '약 {t} 남음', 'sw.same': '어댑터가 이전 버전으로 다시 켜졌습니다',
-    'sec.status': '상태', 'st.wifi': 'Wi‑Fi 네트워크', 'st.channel': '채널', 'st.fw': '펌웨어', 'st.hw': '하드웨어',
-    'st.uptime': '가동 시간', 'st.mem': '메모리 사용', 'st.cpu': 'CPU', 'st.clients': '연결된 기기',
-    'cp.res': '해상도', 'cp.auto': '자동', 'cp.res_hint': 'HD 1376×1072, SD 800×800, 자동은 테슬라 페이지를 따릅니다. 테슬라 페이지에서 세션마다 덮어쓸 수 있습니다.',
-    'cp.icon': '차량 아이콘', 'cp.btnet': 'BT 모뎀', 'on': '켬', 'off': '끔',
-    'wifi.channel': '채널', 'wifi.rec': '권장', 'wifi.channel_hint': '채널을 바꾸면 어댑터가 재부팅되고 폰이 자동으로 다시 접속합니다. 36–48, 149–161은 5 GHz 40 MHz(권장), 165는 5 GHz 20 MHz, 6은 2.4 GHz입니다.',
-    'wifi.psk': '비밀번호', 'wifi.psk_hint': '8–11자(영문, 숫자, ! @ # $ ^ * ( ) _ - . , : ; ? ~). 어댑터가 재부팅되며 휴대폰과 테슬라가 새 비밀번호로 다시 접속해야 합니다.',
-    'wifi.noedit': '저장된 설정 파일이 아직 없습니다 — 테슬라 화면(Wi‑Fi 페이지)에서 비밀번호를 한 번 설정하면 여기서도 바꿀 수 있습니다.',
-    'save': '저장', 'show': '보기', 'hide': '숨기기', 'ok': '확인', 'cancel': '취소',
-    'sec.system': '시스템', 'sys.reboot': '재부팅', 'sys.ui': '차량 화면 UI', 'sys.ui_hint': '새 UI가 기본입니다. 전환하면 어댑터가 재부팅됩니다.', 'sys.ui_rust': '새 UI', 'sys.ui_stock': '제조사 UI', 'q.ui': '차량 화면 UI를 전환하고 재부팅할까요?', 'sys.usb': 'USB 콘솔', 'sys.usb_hint': 'USB-C 포트로 노트북에 루트 셸 제공 (tools/usbserial.py). 차에서는 꺼두세요.', 'sys.usb_on': '켜기', 'sys.usb_off': '끄기', 'sys.log': '로그 다운로드', 'sys.reset': '공장 초기화', 'sys.diag': '진단 정보',
-    'sec.software': '소프트웨어', 'sw.current': '설치된 버전',
-    'sw.check': '업데이트 확인', 'sw.upload': '파일로 설치', 'sw.install': '다운로드 후 설치',
-    'sw.latest': '최신 버전입니다', 'sw.new': '새 버전이 있습니다', 'sw.checking': '확인 중…', 'sw.check_fail': '업데이트 서버에 연결할 수 없습니다',
-    'sw.downloading': '다운로드 중…', 'sw.uploading': '어댑터로 전송 중…', 'sw.installing': '설치 중 — 어댑터가 두 번 재부팅합니다. 전원을 유지하세요',
-    'sw.done': '업데이트 완료', 'sw.fail': '업데이트 실패', 'sw.rejected': '어댑터가 파일을 거부했습니다', 'sw.badfile': '완전한 펌웨어 이미지가 아닙니다 ({d}). .img 파일을 다시 복사하고 크기를 확인하세요.',
-    'q.reboot': '어댑터를 지금 재부팅할까요?', 'q.reset': '모든 설정을 초기화할까요?\n블루투스 페어링과 Wi‑Fi 비밀번호가 지워지고 어댑터가 재부팅됩니다.',
-    'q.channel': '핫스팟을 {ch} 채널로 바꿀까요?', 'q.install': '버전 {v}을(를) 설치할까요?', 'sw.short': '브라우저가 파일 {size} 바이트 중 {got} 바이트만 넘겨주었습니다. 내부 저장소에서 파일을 다시 선택하거나(최근 항목/클라우드 제외) 다른 브라우저를 사용하세요.',
-    'q.wifi': 'Wi‑Fi 비밀번호를 “{psk}”(으)로 바꿀까요? 어댑터가 재부팅되고 차량과 폰을 새 비밀번호로 다시 연결해야 합니다.',
-    'msg.rebooting': '재부팅 중… 이 페이지가 자동으로 다시 연결됩니다', 'msg.back': '어댑터가 다시 켜졌습니다', 'msg.offline': '어댑터에 연결할 수 없습니다 — 어댑터 Wi‑Fi에 접속하세요',
-    'msg.saved': '저장됨', 'msg.fail': '실패', 'msg.reset': '초기화 중… 핫스팟 이름과 비밀번호가 기본값으로 돌아갑니다',
-    'msg.psk_short': '비밀번호는 8–11자여야 합니다', 'msg.psk_chars': '비밀번호에 쓸 수 없는 문자가 있습니다', 'msg.ok': '완료',
-    'sec.phone': 'CarPlay · Android Auto', 'link.go': '휴대폰 화면 열기', 'link.hint': '이 어댑터의 휴대폰 화면 페이지(포트 8080): 차량 브라우저나 핫스팟의 다른 기기에서 여세요.'
-  };
-  T.ja = {
-    'cp.name': 'デバイス名', 'cp.name_now': '現在: Bluetooth {bt} · CarPlay {car}',
-    'cp.name_hint': 'スマートフォンの Bluetooth 一覧と CarPlay の車名として表示されます。英数字・スペース・_ . - で 12 文字まで。保存するとアダプターが再起動します。Wi‑Fi ネットワーク名は変わりません。',
-    'q.name': 'アダプター名を「{name}」に変更しますか？ 再起動します。', 'msg.name_chars': '英数字・スペース・_ . - で 1〜12 文字（先頭と末尾のスペース不可）',
-    'stg.download': 'ダウンロード', 'stg.upload': '転送', 'stg.verify': '検査', 'stg.write': '書き込み · 再起動', 'stg.done': '完了',
-    'sw.verifying': 'アダプターがイメージを検査・準備しています', 'sw.writing': 'ファームウェアを書き込み中 — アダプターの Wi‑Fi が 1 分ほど切れます。このページは再接続を待ちます',
-    'sw.elapsed': '経過 {t}', 'sw.left': '残り約 {t}', 'sw.same': 'アダプターが以前のバージョンで起動しました',
-    'sec.status': '状態', 'st.wifi': 'Wi‑Fi ネットワーク', 'st.channel': 'チャンネル', 'st.fw': 'ファームウェア', 'st.hw': 'ハードウェア',
-    'st.uptime': '稼働時間', 'st.mem': 'メモリ使用量', 'st.cpu': 'CPU', 'st.clients': '接続中のデバイス',
-    'cp.res': '解像度', 'cp.auto': '自動', 'cp.res_hint': 'HD 1376×1072、SD 800×800、自動は Tesla ページに従います。Tesla ページ側でセッションごとに上書きできます。',
-    'cp.icon': '車のアイコン', 'cp.btnet': 'BT モデム', 'on': 'オン', 'off': 'オフ',
-    'wifi.channel': 'チャンネル', 'wifi.rec': '推奨', 'wifi.channel_hint': 'チャンネルを変更するとアダプターが再起動し、スマートフォンは自動で再接続します。36〜48 と 149〜161 は 5 GHz・40 MHz（推奨）、165 は 5 GHz・20 MHz、6 は 2.4 GHz です。',
-    'wifi.psk': 'パスワード', 'wifi.psk_hint': '8〜11 文字（英数字と ! @ # $ ^ * ( ) _ - . , : ; ? ~）。アダプターが再起動し、スマートフォンと Tesla は新しいパスワードで接続し直す必要があります。',
-    'wifi.noedit': '保存された設定ファイルがまだありません。Tesla 画面（Wi‑Fi ページ）で一度パスワードを設定すると、ここでも変更できます。',
-    'save': '保存', 'show': '表示', 'hide': '隠す', 'ok': 'OK', 'cancel': 'キャンセル',
-    'sec.system': 'システム', 'sys.reboot': '再起動', 'sys.ui': '車の画面 UI', 'sys.ui_hint': '新しい UI が既定です。切り替えるとアダプターが再起動します。', 'sys.ui_rust': '新しい UI', 'sys.ui_stock': 'メーカー UI', 'q.ui': '車の画面 UI を切り替えて再起動しますか？', 'sys.usb': 'USB コンソール', 'sys.usb_hint': 'USB-C ポートでノート PC にルートシェルを提供 (tools/usbserial.py)。車内ではオフに。', 'sys.usb_on': 'オン', 'sys.usb_off': 'オフ', 'sys.log': 'ログをダウンロード', 'sys.reset': '初期化', 'sys.diag': '診断情報',
-    'sec.software': 'ソフトウェア', 'sw.current': 'インストール済み',
-    'sw.check': '更新を確認', 'sw.upload': 'ファイルからインストール', 'sw.install': 'ダウンロードしてインストール',
-    'sw.latest': '最新の状態です', 'sw.new': '新しいバージョンがあります', 'sw.checking': '確認中…', 'sw.check_fail': '更新サーバーに接続できません',
-    'sw.downloading': 'ダウンロード中…', 'sw.uploading': 'アダプターへ転送中…', 'sw.installing': 'インストール中 — アダプターは 2 回再起動します。電源を切らないでください',
-    'sw.done': '更新完了', 'sw.fail': '更新に失敗しました', 'sw.rejected': 'アダプターがファイルを拒否しました', 'sw.badfile': '完全なファームウェアイメージではありません ({d})。.img をもう一度コピーしてサイズを確認してください。',
-    'q.reboot': 'アダプターを今すぐ再起動しますか？', 'q.reset': 'すべての設定を初期化しますか？\nBluetooth のペアリングと Wi‑Fi パスワードが消去され、アダプターが再起動します。',
-    'q.channel': 'ホットスポットをチャンネル {ch} に切り替えますか？', 'q.install': 'バージョン {v} をインストールしますか？', 'sw.short': 'ブラウザーはファイル {size} バイトのうち {got} バイトしか渡しませんでした。内部ストレージから選び直す（最近/クラウド以外）か、別のブラウザーを使ってください。',
-    'q.wifi': 'Wi‑Fi パスワードを「{psk}」に変更しますか？ アダプターが再起動し、車とスマートフォンは新しいパスワードで接続し直す必要があります。',
-    'msg.rebooting': '再起動中… このページは自動で再接続します', 'msg.back': 'アダプターがオンラインに戻りました', 'msg.offline': 'アダプターに接続できません — アダプターの Wi‑Fi に接続してください',
-    'msg.saved': '保存しました', 'msg.fail': '失敗', 'msg.reset': '初期化中… ホットスポット名とパスワードは既定値に戻ります',
-    'msg.psk_short': 'パスワードは 8〜11 文字です', 'msg.psk_chars': 'パスワードに使用できない文字があります', 'msg.ok': '完了',
-    'sec.phone': 'CarPlay · Android Auto', 'link.go': 'スマートフォン画面を開く', 'link.hint': 'このアダプターのスマートフォン画面ページ（ポート 8080）：車のブラウザーやホットスポット上の端末から開きます。'
-  };
-
   T.ru = {
     'cp.name': 'Имя устройства', 'cp.name_now': 'Сейчас: Bluetooth {bt} · CarPlay {car}',
     'cp.name_hint': 'Показывается в списке Bluetooth телефона и как имя машины в CarPlay. До 12 латинских букв, цифр, пробелов и _ . -. Адаптер перезагрузится; имя сети Wi‑Fi не изменится.',
@@ -142,8 +83,6 @@
     if (pref && pref !== 'auto' && T[pref]) return pref;
     var n = (navigator.language || 'en').toLowerCase();
     if (n.indexOf('ru') === 0) return 'ru';
-    if (n.indexOf('ko') === 0) return 'ko';
-    if (n.indexOf('ja') === 0) return 'ja';
     return 'en';
   }
   function t(k, vars) {

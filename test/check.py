@@ -31,7 +31,7 @@ tables = {}
 for m in re.finditer(r"T(?:\.(\w+)|\['([\w-]+)'\])\s*=\s*\{(.*?)\n  \};", i18n, re.S):
     name = m.group(1) or m.group(2)
     tables[name] = set(re.findall(r"'([a-z]+\.[a-z0-9_]+)':", m.group(3)))
-check(set(tables) == {'en', 'ru', 'ko', 'ja'}, 'four language tables present: ' + ', '.join(sorted(tables)))
+check(set(tables) == {'en', 'ru'}, 'two language tables present: ' + ', '.join(sorted(tables)))
 en = tables.get('en', set())
 for name, keys in tables.items():
     diff = sorted(en ^ keys)
@@ -63,7 +63,7 @@ ota_js = open(os.path.join(OTA, 'js', 'ota.js'), encoding='utf-8').read()
 ota_tables = {}
 for m in re.finditer(r"T(?:\.(\w+)|\['([\w-]+)'\])\s*=\s*\{(.*?)\n  \};", ota_js, re.S):
     ota_tables[m.group(1) or m.group(2)] = set(re.findall(r"'([a-z]+(?:\.[a-z0-9_]+)?)':", m.group(3)))
-check(set(ota_tables) == {'en', 'ru', 'ko', 'ja'}, 'ota-www: four language tables: ' + ', '.join(sorted(ota_tables)))
+check(set(ota_tables) == {'en', 'ru'}, 'ota-www: two language tables: ' + ', '.join(sorted(ota_tables)))
 ota_en = ota_tables.get('en', set())
 for name, keys in ota_tables.items():
     diff = sorted(ota_en ^ keys)
@@ -98,7 +98,7 @@ inst_js = open(os.path.join(DOCS, 'install.js'), encoding='utf-8').read()
 inst_tables = {}
 for m in re.finditer(r"T(?:\.(\w+)|\['([\w-]+)'\])\s*=\s*\{(.*?)\n  \};", inst_js, re.S):
     inst_tables[m.group(1) or m.group(2)] = set(re.findall(r"'([a-z0-9]+(?:\.[a-z0-9_]+)?)':", m.group(3)))
-check(set(inst_tables) == {'en', 'ru', 'ko', 'ja'}, 'docs: four language tables (en, ru, ko, ja)')
+check(set(inst_tables) == {'en', 'ru'}, 'docs: two language tables (en, ru)')
 inst_en = inst_tables.get('en', set())
 for name, keys in inst_tables.items():
     diff = sorted(inst_en ^ keys)

@@ -38,54 +38,6 @@
     'alt.hint': 'The repository also ships tools/flash.sh, which checks the partition sizes on the adapter before uploading and waits for it to come back.',
     'dl.start': 'Downloading…', 'dl.done': 'Saved. Continue with step 2.', 'dl.fail': 'Download failed; use the direct link.'
   };
-  T.ko = {
-    'sub': '테슬라 UI 펌웨어 · 처음 설치',
-    'latest': '최신 펌웨어', 'version': '버전', 'file': '파일', 'notes': 'GitHub 릴리스 노트',
-    's1.title': '펌웨어 다운로드', 's1.text': '폰이나 노트북이 아직 인터넷에 연결된 상태(집 Wi‑Fi 또는 모바일 데이터)에서 진행하세요. 파일은 약 8 MB이고 다운로드 폴더에 저장됩니다.',
-    's1.button': '최신 펌웨어 다운로드', 's1.direct': '직접 링크(버튼이 안 되면)',
-    's2.title': '어댑터 Wi‑Fi에 접속', 's2.text': 'T2C에 전원을 넣고(차 안 또는 아무 USB 충전기) 폰이나 노트북을 어댑터 네트워크에 연결하세요. 이름은 AutoKit_ 또는 TesPush_로 시작하고, 비밀번호는 어댑터에 인쇄돼 있거나(기본 88888888) Carlinkit 앱에서 설정한 값입니다.',
-    's2.hint': '네트워크를 바꾸는 동안 이 페이지를 닫지 마세요. 어댑터 Wi‑Fi에는 인터넷이 없는 게 정상입니다.',
-    's3.title': '설치', 's3.text': '다운로드한 파일을 선택하고 설치를 누르세요. 브라우저가 목적지(http://192.168.3.1)가 안전하지 않다고 경고합니다 — 로컬 네트워크의 어댑터이니 전송을 확인하세요.',
-    's3.pick': '펌웨어 파일 (T2C-tesla-ui-….img)', 's3.button': '어댑터에 설치',
-    's3.warn': 'Carlinkit T2C / TesPush T2C 펌웨어 1508 브랜치(버전이 2609….1508.x 형태) 전용입니다. 끝날 때까지 어댑터 전원을 유지하세요.',
-    's3.reply': '새 탭에 어댑터 응답이 표시됩니다. {"code": 0, "msg": "upload successful"} 이면 파일이 접수된 것이고, 다른 응답이면 거부된 것이며 아무것도 바뀌지 않습니다.',
-    's4.title': '약 5분 대기', 's4.text': '어댑터가 파일을 검사하고 복구 모드로 재부팅해 펌웨어를 쓴 뒤 다시 재부팅합니다. 중간에 Wi‑Fi가 30초 정도 사라집니다.',
-    's4.after': '끝나면 http://192.168.3.1 (또는 http://setting.internal/)에 새 설정 페이지(기기 이름, 재부팅, Wi‑Fi 비밀번호, 채널, 업데이트)가, 차량 브라우저에서는 http://t2c.internal/ 또는 http://101.200.208.6/ 로 휴대폰 화면(CarPlay 또는 Android Auto)이 열립니다. 이후 업데이트는 차에서 설정 → 정보 → 업데이트 확인, 또는 설정 페이지의 소프트웨어 항목에서.',
-    'p.send': '전송', 'p.verify': '검사',
-    'p.write': '쓰기 · 재부팅', 'p.done': '확인',
-    'p.msg.send': '파일 전송 중 — 새 탭에서 브라우저의 “안전하지 않음” 확인을 눌러 주세요', 'p.msg.verify': '어댑터가 이미지를 검사하고 준비하는 중',
-    'p.msg.write': '펌웨어 쓰는 중 — 어댑터 Wi‑Fi가 1분쯤 사라집니다', 'p.msg.done': '끝났을 시간입니다. 필요하면 어댑터 Wi‑Fi에 다시 접속한 뒤 설정 페이지에서 버전을 확인하세요.',
-    'p.elapsed': '경과 {t}', 'p.left': '약 {t} 남음',
-    'p.estimate': '일반적인 소요 시간으로 계산한 예상 진행입니다. 이 페이지(github.io, HTTPS)는 http://192.168.3.1 의 어댑터 상태를 읽을 수 없습니다. 실제 응답은 새 탭에 표시됩니다.', 'p.open': '설정 페이지 열기',
-    'p.cancel': '응답이 code 0이 아니었음 · 중단',
-    'alt.title': '다른 방법: 명령줄', 'alt.text': '어댑터 Wi‑Fi에 연결된 컴퓨터에서 curl로 같은 업로드:',
-    'alt.hint': '저장소의 tools/flash.sh는 업로드 전에 어댑터의 파티션 크기를 확인하고 복귀까지 기다립니다.',
-    'dl.start': '다운로드 중…', 'dl.done': '저장됨. 2단계로 진행하세요.', 'dl.fail': '다운로드 실패 — 직접 링크를 사용하세요.'
-  };
-  T.ja = {
-    'sub': 'Tesla UI ファームウェア · 初回インストール',
-    'latest': '最新ファームウェア', 'version': 'バージョン', 'file': 'ファイル', 'notes': 'GitHub のリリースノート',
-    's1.title': 'ファームウェアをダウンロード', 's1.text': 'スマートフォンや PC がまだインターネットに接続している間（自宅 Wi‑Fi またはモバイルデータ）に行ってください。約 8 MB でダウンロードフォルダーに保存されます。',
-    's1.button': '最新ファームウェアをダウンロード', 's1.direct': '直接リンク（ボタンが動かない場合）',
-    's2.title': 'アダプターの Wi‑Fi に接続', 's2.text': 'T2C に電源を入れ（車内または USB 充電器）、スマートフォンや PC をそのネットワークに接続します。名前は AutoKit_ または TesPush_ で始まり、パスワードはアダプターに印字（既定 88888888）または Carlinkit アプリで設定したものです。',
-    's2.hint': 'ネットワークを切り替える間、このページは開いたままにしてください。アダプターの Wi‑Fi にインターネットがないのは正常です。',
-    's3.title': 'インストール', 's3.text': 'ダウンロードしたファイルを選び、インストールを押します。ブラウザーが送信先（http://192.168.3.1）は安全でないと警告しますが、ローカルネットワーク上のアダプターです。送信を確認してください。',
-    's3.pick': 'ファームウェアファイル (T2C-tesla-ui-….img)', 's3.button': 'アダプターにインストール',
-    's3.warn': 'Carlinkit T2C / TesPush T2C のファームウェア 1508 系（バージョンが 2609….1508.x）専用です。完了までアダプターの電源を切らないでください。',
-    's3.reply': '新しいタブにアダプターの応答が表示されます。{"code": 0, "msg": "upload successful"} なら受理、それ以外は拒否され何も変更されません。',
-    's4.title': '約 5 分待つ', 's4.text': 'アダプターはファイルを検査し、リカバリーで再起動してファームウェアを書き込み、再度再起動します。途中で Wi‑Fi が 30 秒ほど消えます。',
-    's4.after': '完了後、http://192.168.3.1（または http://setting.internal/）に新しい設定ページ（デバイス名、再起動、Wi‑Fi パスワード、チャンネル、更新）、車のブラウザーでは http://t2c.internal/ または http://101.200.208.6/ でスマートフォンの画面（CarPlay または Android Auto）が開きます。以後の更新は車で設定 → 情報 → 更新を確認、または設定ページのソフトウェアから。',
-    'p.send': '転送', 'p.verify': '検査',
-    'p.write': '書き込み · 再起動', 'p.done': '確認',
-    'p.msg.send': 'ファイル送信中 — 新しいタブでブラウザーの「保護されていない」確認を承認してください', 'p.msg.verify': 'アダプターがイメージを検査・準備しています',
-    'p.msg.write': 'ファームウェアを書き込み中 — アダプターの Wi‑Fi が 1 分ほど消えます', 'p.msg.done': '完了しているはずです。必要ならアダプターの Wi‑Fi に再接続し、設定ページでバージョンを確認してください。',
-    'p.elapsed': '経過 {t}', 'p.left': '残り約 {t}',
-    'p.estimate': '一般的な所要時間からの推定です。このページ（github.io、HTTPS）は http://192.168.3.1 のアダプターの状態を読み取れません。実際の応答は新しいタブに表示されます。', 'p.open': '設定ページを開く',
-    'p.cancel': '応答が code 0 ではなかった · 中止',
-    'alt.title': '別の方法: コマンドライン', 'alt.text': 'アダプターの Wi‑Fi に接続した PC から curl で同じアップロード:',
-    'alt.hint': 'リポジトリの tools/flash.sh はアップロード前にアダプターのパーティションサイズを確認し、復帰まで待ちます。',
-    'dl.start': 'ダウンロード中…', 'dl.done': '保存しました。手順 2 へ。', 'dl.fail': 'ダウンロード失敗 — 直接リンクを使ってください。'
-  };
   T.ru = {
     'sub': 'Прошивка для браузера Tesla · первая установка',
     'latest': 'Последняя прошивка', 'version': 'Версия', 'file': 'Файл', 'notes': 'Список изменений на GitHub',
@@ -115,8 +67,6 @@
   function pickLang(pref) {
     if (pref && pref !== 'auto' && T[pref]) return pref;
     var n = (navigator.language || 'en').toLowerCase();
-    if (n.indexOf('ko') === 0) return 'ko';
-    if (n.indexOf('ja') === 0) return 'ja';
     if (n.indexOf('ru') === 0) return 'ru';
     return 'en';
   }

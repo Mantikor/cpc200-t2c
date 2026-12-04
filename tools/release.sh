@@ -6,7 +6,7 @@
 # Steps: T2C_VERSION=YYMMDDNN tools/build.sh -> build/T2C-tesla-ui-YYMMDDNN.img
 #        write updates/1508/version.json (appver/tsl/url/msg/notes/history), commit, push main
 #        gh release create vYYMMDDNN with the image as asset
-# NOTES.md is the GitHub release text; it and NOTES.<lang>.md next to it (ru, ko, ja)
+# NOTES.md is the GitHub release text; it and NOTES.<lang>.md next to it (ru)
 # also become the release notes the car page shows before an update (version.json "notes",
 # and "history" = the last 8 releases, so a car several versions behind sees every change).
 # Requires: gh (logged in; in a fork `gh repo set-default <owner>/<repo>` so it does not pick the
@@ -61,7 +61,7 @@ def page_text(path):
 notes = {}
 if notes_md and os.path.exists(notes_md):
     notes['en'] = page_text(notes_md)
-    for lang in ('ru', 'ko', 'ja'):
+    for lang in ('ru',):
         q = re.sub(r'\.md$', '', notes_md) + '.' + lang + '.md'
         if os.path.exists(q): notes[lang] = page_text(q)
 appver = '%s.%s.1' % (v, branch)

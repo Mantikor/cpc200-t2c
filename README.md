@@ -57,7 +57,9 @@ update server, recovery with PhoenixSuit) is in [docs/UPSTREAM-README.md](docs/U
   shows the file size in the confirmation, and re-reads a short read in slices. A phone browser
   was seen handing over only 1 MiB of a complete file; that used to end in "update failed (5)"
   and orange LEDs after two minutes.
-- Languages: English, Русский, 한국어, 日本語 (Chinese removed, Russian added on both pages).
+- Languages: English and Русский on the car page, the phone page and the installer (Chinese,
+  Korean and Japanese removed; the image is close to the size of its partition).
+- Unused stock pictures removed, car app icons reduced to palette PNGs (~125 KB → ~41 KB).
 
 **Other**
 - Online updates come from **this fork** (`CONFIG.UPDATE_BASE_URL` in `src/www/js/app.js` and
@@ -99,8 +101,8 @@ tools/release.sh YYMMDDNN [release-notes/NOTES.md]
 ```
 
 It builds the image with that version, writes `version.json`, pushes the image to `releases`
-and `main`, and creates the GitHub release with the image attached. Optional `NOTES.ru.md`,
-`NOTES.ko.md`, `NOTES.ja.md` next to the notes file give the other languages of the notes.
+and `main`, and creates the GitHub release with the image attached. An optional `NOTES.ru.md`
+next to the notes file gives the Russian notes.
 
 ## Set up Android Auto with internet for the car
 
