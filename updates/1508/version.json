@@ -1,11 +1,17 @@
 {
-  "appver": "26120402.1508.1",
-  "tsl": "26120402.5.4",
-  "url": "https://raw.githubusercontent.com/Mantikor/cpc200-t2c/releases/1508/T2C-tesla-ui-26120402.img",
-  "msg": "T2C Tesla UI build 26120402",
-  "release": "https://github.com/Mantikor/cpc200-t2c/releases/tag/v26120402",
+  "appver": "26120405.1508.1",
+  "tsl": "26120405.5.4",
+  "url": "https://raw.githubusercontent.com/Mantikor/cpc200-t2c/releases/1508/T2C-tesla-ui-26120405.img",
+  "msg": "T2C Tesla UI build 26120405",
+  "release": "https://github.com/Mantikor/cpc200-t2c/releases/tag/v26120405",
   "notes": {},
   "history": [
+    {
+      "v": "26120405.1508.1",
+      "date": "2026-12-04",
+      "msg": "T2C Tesla UI build 26120405",
+      "notes": {}
+    },
     {
       "v": "26120402.1508.1",
       "date": "2026-12-04",
