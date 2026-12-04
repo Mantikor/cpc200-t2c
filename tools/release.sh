@@ -81,16 +81,23 @@ else
   git worktree add -q --detach "$WT" HEAD && git -C "$WT" checkout -q --orphan releases && git -C "$WT" rm -rfq --cached . && find "$WT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
 fi
 mkdir -p "$WT/$BRANCH" && cp "$IMG" "$WT/$BRANCH/$ASSET"
-git -C "$WT" add -A && git -C "$WT" commit -q -m "Release $V image" && git -C "$WT" push -q origin releases
+# a re-run after a failed step finds the same image there: nothing to commit is fine
+git -C "$WT" add -A
+git -C "$WT" commit -q -m "Release $V image" || echo "   (this image is already on releases)"
+git -C "$WT" push -q origin releases
 git worktree remove --force "$WT"
 
 echo "== commit + push version.json"
 git add "updates/$BRANCH/version.json"
 git commit -q -m "Release $V" || true
+# main may have moved since the checkout (commits pushed from another machine): put this on top
+git pull -q --rebase origin main
 git push origin HEAD:main
 
 echo "== release v$V ($SIZE bytes, sha256 $SHA)"
-if [ -n "$NOTES" ] && [ -f "$NOTES" ]; then
+if gh release view "v$V" >/dev/null 2>&1; then
+  echo "   release v$V exists already"
+elif [ -n "$NOTES" ] && [ -f "$NOTES" ]; then
   gh release create "v$V" --target main --title "T2C Tesla UI $V" --notes-file "$NOTES"
 else
   gh release create "v$V" --target main --title "T2C Tesla UI $V" --notes "T2C Tesla UI build $V. SHA-256 $SHA, $SIZE bytes."
@@ -98,6 +105,7 @@ fi
 # upload separately so a slow link can be retried without recreating the release
 RID=$(gh api "repos/$REPO/releases/tags/v$V" -q .id)
 for i in 1 2 3; do
+  gh release view "v$V" --json assets -q '.assets[].name' | grep -q "$ASSET" && { echo "   asset is there"; break; }
   curl -sS -m 1800 --limit-rate 45k -X POST -H "Authorization: Bearer $(gh auth token)" -H "Accept: application/vnd.github+json" \
     -H "Content-Type: application/octet-stream" --data-binary "@$IMG" -o /dev/null -w "   asset upload http=%{http_code}\n" \
     "https://uploads.github.com/repos/$REPO/releases/$RID/assets?name=$ASSET" && gh release view "v$V" --json assets -q '.assets[].name' | grep -q "$ASSET" && break
