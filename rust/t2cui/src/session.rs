@@ -263,9 +263,12 @@ impl Session {
         st.running = Some(params);
         st.last_restart = Some(Instant::now());
         st.restart_pending = None;
+        drop(st);
         if rc != 0 {
             self.log.log(&format!("backend start -> {}", rc));
         }
+        let j = self.link_json();
+        self.broadcast(p::S_LINK, j.as_bytes());
     }
 
     /// Restarts are expensive (lylinkapp respawns, the iPhone reconnects, the PAN drops): at most
@@ -432,7 +435,10 @@ impl Session {
 
     fn link_json(&self) -> String {
         let st = self.st.lock().unwrap_or_else(|e| e.into_inner());
-        format!("{{\"link\": {}, \"phone\": {}}}", st.link, st.phone)
+        // sess: the size the running session was started with (0x0 before the first). Android Auto
+        // draws its fixed-resolution picture for that shape, so the car page stretches it to it.
+        let (sw, sh) = st.running.as_ref().map(|r| (r.w, r.h)).unwrap_or((0, 0));
+        format!("{{\"link\": {}, \"phone\": {}, \"sess\": [{}, {}]}}", st.link, st.phone, sw, sh)
     }
 
     fn set_link(&self, link: u8) {
@@ -988,11 +994,12 @@ impl Session {
         let i = &self.info;
         let auto = cfg.auto();
         format!(
-            "{{\"link\": {}, \"phone\": {}, \"bt\": {}, \"auto\": {}, \"ssid\": {}, \"psk\": {}, \"ch\": {}, \"sh\": {}, \"night\": {}, \"pixel\": {}, \"driver\": {}, \"fps\": {}, \"vid\": {}, \"icons\": {}, \"icon\": {}, \"name\": {}, \"lan\": {}, \"SN\": \"TesPush_T2C\", \"SW\": {}, \"LY\": {}, \"HW\": {}, \"MD\": {}, \"imei\": \"\", \"ccid\": \"\", \"btnet\": {}, \"wifi\": {}, \"bl\": 0, \"online\": {}, \"usb\": {}, \"ui\": \"rust\"}}",
+            "{{\"link\": {}, \"phone\": {}, \"bt\": {}, \"auto\": {}, \"ssid\": {}, \"psk\": {}, \"ch\": {}, \"sh\": {}, \"night\": {}, \"pixel\": {}, \"driver\": {}, \"fps\": {}, \"vid\": {}, \"icons\": {}, \"icon\": {}, \"name\": {}, \"lan\": {}, \"SN\": \"TesPush_T2C\", \"SW\": {}, \"LY\": {}, \"HW\": {}, \"MD\": {}, \"imei\": \"\", \"ccid\": \"\", \"btnet\": {}, \"wifi\": {}, \"bl\": 0, \"online\": {}, \"usb\": {}, \"sess\": [{}, {}], \"ui\": \"rust\"}}",
             st.link, st.phone, p::js(&i.bt_name), auto, p::js(&i.ssid), p::js(&cfg.psk()), cfg.channel(),
             0, cfg.night(), cfg.pixel(), cfg.driver(), cfg.fps(),
             cfg.mode() == 1, i.icons, p::js(&cfg.icon()), p::js(&cfg.name()), cfg.lang(), p::js(&i.sw), p::js(&i.ly), p::js(&i.hw), p::js(&i.md),
-            cfg.btnet(), p::js(&i.wifi_mac), cfg.online, usb_flag()
+            cfg.btnet(), p::js(&i.wifi_mac), cfg.online, usb_flag(),
+            st.running.as_ref().map_or(0, |r| r.w), st.running.as_ref().map_or(0, |r| r.h)
         )
     }
 

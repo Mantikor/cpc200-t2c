@@ -98,6 +98,7 @@
     hasCell: true,
     sessWanted: null,      // session size the running session was asked with
     sessNext: null,        // override the adapter holds for the next session start (follows the window)
+    sessRun: null,         // [w, h] the running session was started with, as t2cui reports it
     sessSig: '', sessRestartAt: 0, sessNew: false, sessMismatch: 0,
     aa: false              // the picture is Android Auto (fixed resolution, shown stretched)
   };
@@ -510,8 +511,8 @@
     // 20-30 s on every toggle (car, 2026-12-03).
     state.sessNext = ss;
     if (userAction || state.link < 2 || !state.sessWanted) state.sessWanted = ss;
-    if (state.aa && presenter) presenter.setDisplaySize(ss.w, ss.h);
-    $('session-info').textContent = ss.w + ' × ' + ss.h + ' · ' + ss.mmw + ' × ' + ss.mmh + ' mm';
+    if (state.aa && presenter) { var d = aaDisplaySize(); presenter.setDisplaySize(d[0], d[1]); }
+    renderSessionInfo();
     if (!link.open) return;
     var changed = sig !== state.sessSig;
     state.sessSig = sig;
@@ -546,6 +547,8 @@
     var ss = state.sessWanted, nx = state.sessNext;
     if (ss && w === ss.w && h === ss.h) return false;
     if (nx && w === nx.w && h === nx.h) return false;
+    var run = state.sessRun;
+    if (run && w === run[0] && h === run[1]) return false;
     if (mode === 'on') return true;
     return AA_SIZES.some(function (s) {
       // decoders may report the coded height (1088 for 1080)
@@ -553,11 +556,37 @@
     });
   }
 
-  /** Proportions an Android Auto picture is shown with: the session's (same as the viewport's,
-   *  up to rounding), or the viewport's when no session size is known. */
+  /** Proportions an Android Auto picture is shown with: those of the RUNNING session, which the
+   *  phone drew it for. t2cui starts the session at boot with its preset (1376x1072), before any
+   *  page sent an override, and a resize changes only the next session's size; stretching the
+   *  picture to the current window instead squeezed it out of shape in full screen and in the
+   *  window alike (car, 2026-12-04). Without a report from t2cui (older builds): the size this
+   *  page asked for, then the viewport. */
   function aaDisplaySize() {
-    var ss = state.sessNext || state.sessWanted;
+    if (state.sessRun) return state.sessRun;
+    var ss = state.sessWanted || state.sessNext;
     return ss ? [ss.w, ss.h] : [window.innerWidth || 1, window.innerHeight || 1];
+  }
+
+  /** The running session size from t2cui's init / link JSON ("sess": [w, h], 0x0 before the first). */
+  function noteRunningSession(j) {
+    var r = j && j.sess;
+    var run = r && r[0] > 0 && r[1] > 0 ? [r[0], r[1]] : null;
+    var same = run && state.sessRun && run[0] === state.sessRun[0] && run[1] === state.sessRun[1];
+    if (same || (!run && !state.sessRun)) return;
+    state.sessRun = run;
+    if (run) logEvent('session', 'running ' + run[0] + 'x' + run[1]);
+    if (state.aa && presenter) { var d = aaDisplaySize(); presenter.setDisplaySize(d[0], d[1]); }
+    renderSessionInfo();
+  }
+
+  /** Settings row: the running session, and the size the next one starts with when it differs. */
+  function renderSessionInfo() {
+    var nx = state.sessNext, run = state.sessRun, txt = '';
+    if (run) txt = run[0] + ' × ' + run[1];
+    if (nx && (!run || run[0] !== nx.w || run[1] !== nx.h)) txt += (txt ? ' → ' : '') + nx.w + ' × ' + nx.h;
+    if (nx) txt += ' · ' + nx.mmw + ' × ' + nx.mmh + ' mm';
+    $('session-info').textContent = txt || '—';
   }
 
   function onFrameSize(w, h) {
@@ -1012,6 +1041,7 @@
     state.vid = !!j.vid;
     applyTransport(false);
 
+    noteRunningSession(j);
     applySession(false);
     switchVideo(j.link);
     setLinking(!!j.phone && j.link < 1);
@@ -1020,6 +1050,7 @@
 
   function onLinkMsg(j) {
     state.phone = !!j.phone;
+    noteRunningSession(j);
     // The adapter can push {link,phone} before the init JSON; the transport (MJPEG vs
     // H.264) is only known after init, which calls switchVideo(j.link) itself.
     if (!state.init) return;
