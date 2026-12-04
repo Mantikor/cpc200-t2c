@@ -98,7 +98,7 @@ inst_js = open(os.path.join(DOCS, 'install.js'), encoding='utf-8').read()
 inst_tables = {}
 for m in re.finditer(r"T(?:\.(\w+)|\['([\w-]+)'\])\s*=\s*\{(.*?)\n  \};", inst_js, re.S):
     inst_tables[m.group(1) or m.group(2)] = set(re.findall(r"'([a-z0-9]+(?:\.[a-z0-9_]+)?)':", m.group(3)))
-check(set(inst_tables) == {'en', 'ko', 'ja', 'zh-CN', 'zh-TW'}, 'docs: five language tables')
+check(set(inst_tables) == {'en', 'ru', 'ko', 'ja'}, 'docs: four language tables (en, ru, ko, ja)')
 inst_en = inst_tables.get('en', set())
 for name, keys in inst_tables.items():
     diff = sorted(inst_en ^ keys)
