@@ -81,7 +81,10 @@ Later updates: on the car page *Settings → About → Check for updates*, or on
 *Software → Check for updates*. The page downloads the image from this repository, shows the
 release notes and installs only after you confirm.
 
-The installer page at `taylor224.github.io` installs **upstream** releases, not this fork.
+First installation from the stock Carlinkit firmware is easiest with the installer page,
+**https://mantikor.github.io/cpc200-t2c/** (`docs/index.html`, served by GitHub Pages): it downloads
+the latest image of this fork and sends it to the adapter. The page at `taylor224.github.io`
+installs **upstream** releases, not this fork.
 
 ## Publish a release (update server)
 

@@ -4,19 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<title>CPC200-T2C firmware installer</title>
+<title>T2C firmware installer · CarPlay · Android Auto</title>
 <link rel="stylesheet" href="install.css">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="brand-name">CPC200‑T2C</span><span class="brand-sub" data-i18n="sub"></span></div>
+  <div class="brand"><span class="brand-name">T2C</span><span class="brand-sub" data-i18n="sub"></span></div>
   <select id="lang" class="lang" aria-label="Language">
     <option value="auto">Auto</option>
     <option value="en">English</option>
+    <option value="ru">Русский</option>
     <option value="ko">한국어</option>
     <option value="ja">日本語</option>
-    <option value="zh-CN">简体中文</option>
-    <option value="zh-TW">繁體中文</option>
   </select>
 </header>
 <main>
@@ -25,7 +24,7 @@
     <div class="row"><span data-i18n="version"></span><b id="ver">…</b></div>
     <div class="row"><span data-i18n="file"></span><b id="file">…</b></div>
     <p class="hint" id="msg"></p>
-    <p class="hint"><a id="release-link" href="https://github.com/taylor224/cpc200-t2c/releases" target="_blank" rel="noopener" data-i18n="notes"></a></p>
+    <p class="hint"><a id="release-link" href="https://github.com/Mantikor/cpc200-t2c/releases" target="_blank" rel="noopener" data-i18n="notes"></a></p>
   </section>
 
   <section class="card">
@@ -80,7 +79,7 @@
     <pre id="curl">curl -F 'file=@T2C-tesla-ui.img;filename=update.img' 'http://192.168.3.1/cgi-bin/index.cgi?id=upload'</pre>
     <p class="hint" data-i18n="alt.hint"></p>
   </section>
-  <footer class="foot"><a href="https://github.com/taylor224/cpc200-t2c" target="_blank" rel="noopener">github.com/taylor224/cpc200-t2c</a></footer>
+  <footer class="foot"><a href="https://github.com/Mantikor/cpc200-t2c" target="_blank" rel="noopener">github.com/Mantikor/cpc200-t2c</a></footer>
 </main>
 <script src="install.js"></script>
 </body>

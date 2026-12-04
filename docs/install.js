@@ -1,4 +1,4 @@
-/* First-installation page for the CPC200-T2C firmware (GitHub Pages).
+/* First-installation page for the T2C firmware, Mantikor/cpc200-t2c fork (GitHub Pages).
  *
  * The page itself is served over HTTPS, and browsers refuse HTTPS -> HTTP requests
  * (mixed content), so the adapter at http://192.168.3.1 cannot be reached with fetch/XHR
@@ -10,7 +10,7 @@
  */
 (function () {
   'use strict';
-  var BASE = 'https://raw.githubusercontent.com/taylor224/cpc200-t2c/main/updates';
+  var BASE = 'https://raw.githubusercontent.com/Mantikor/cpc200-t2c/main/updates';
   var BRANCH = '1508';
 
   var T = {};
@@ -26,7 +26,7 @@
     's3.warn': 'Only for the Carlinkit T2C / TesPush T2C on firmware branch 1508 (version looks like 2609….1508.x). Keep the adapter powered until it is done.',
     's3.reply': 'A new tab shows the adapter’s reply. {"code": 0, "msg": "upload successful"} means the file was accepted; anything else means it was rejected and nothing was changed.',
     's4.title': 'Wait about five minutes', 's4.text': 'The adapter checks the file, reboots into recovery, writes the firmware and reboots again. Its Wi‑Fi disappears for about half a minute in the middle.',
-    's4.after': 'Afterwards http://192.168.3.1 (also http://setting.internal/) shows the new settings page (device name, reboot, Wi‑Fi password, channel, updates) and the car browser shows the new CarPlay page at http://t2c.internal/ or http://101.200.208.6/. Future updates: Settings → About → Check for updates in the car, or Software on the settings page.',
+    's4.after': 'Afterwards http://192.168.3.1 (also http://setting.internal/) shows the new settings page (device name, reboot, Wi‑Fi password, channel, updates) and the car browser shows the phone screen (CarPlay or Android Auto) at http://t2c.internal/ or http://101.200.208.6/. For internet in the car, turn on Bluetooth tethering on the phone and pair it with the adapter while tethering is on. Future updates: Settings → About → Check for updates in the car, or Software on the settings page.',
     'p.send': 'Send', 'p.verify': 'Check',
     'p.write': 'Write · reboot', 'p.done': 'Confirm',
     'p.msg.send': 'Sending the file — confirm the browser’s “not secure” prompt in the new tab', 'p.msg.verify': 'The adapter checks and prepares the image',
@@ -50,7 +50,7 @@
     's3.warn': 'Carlinkit T2C / TesPush T2C 펌웨어 1508 브랜치(버전이 2609….1508.x 형태) 전용입니다. 끝날 때까지 어댑터 전원을 유지하세요.',
     's3.reply': '새 탭에 어댑터 응답이 표시됩니다. {"code": 0, "msg": "upload successful"} 이면 파일이 접수된 것이고, 다른 응답이면 거부된 것이며 아무것도 바뀌지 않습니다.',
     's4.title': '약 5분 대기', 's4.text': '어댑터가 파일을 검사하고 복구 모드로 재부팅해 펌웨어를 쓴 뒤 다시 재부팅합니다. 중간에 Wi‑Fi가 30초 정도 사라집니다.',
-    's4.after': '끝나면 http://192.168.3.1 (또는 http://setting.internal/)에 새 설정 페이지(기기 이름, 재부팅, Wi‑Fi 비밀번호, 채널, 업데이트)가, 차량 브라우저에서는 http://t2c.internal/ 또는 http://101.200.208.6/ 로 새 CarPlay 페이지가 열립니다. 이후 업데이트는 차에서 설정 → 정보 → 업데이트 확인, 또는 설정 페이지의 소프트웨어 항목에서.',
+    's4.after': '끝나면 http://192.168.3.1 (또는 http://setting.internal/)에 새 설정 페이지(기기 이름, 재부팅, Wi‑Fi 비밀번호, 채널, 업데이트)가, 차량 브라우저에서는 http://t2c.internal/ 또는 http://101.200.208.6/ 로 휴대폰 화면(CarPlay 또는 Android Auto)이 열립니다. 이후 업데이트는 차에서 설정 → 정보 → 업데이트 확인, 또는 설정 페이지의 소프트웨어 항목에서.',
     'p.send': '전송', 'p.verify': '검사',
     'p.write': '쓰기 · 재부팅', 'p.done': '확인',
     'p.msg.send': '파일 전송 중 — 새 탭에서 브라우저의 “안전하지 않음” 확인을 눌러 주세요', 'p.msg.verify': '어댑터가 이미지를 검사하고 준비하는 중',
@@ -74,7 +74,7 @@
     's3.warn': 'Carlinkit T2C / TesPush T2C のファームウェア 1508 系（バージョンが 2609….1508.x）専用です。完了までアダプターの電源を切らないでください。',
     's3.reply': '新しいタブにアダプターの応答が表示されます。{"code": 0, "msg": "upload successful"} なら受理、それ以外は拒否され何も変更されません。',
     's4.title': '約 5 分待つ', 's4.text': 'アダプターはファイルを検査し、リカバリーで再起動してファームウェアを書き込み、再度再起動します。途中で Wi‑Fi が 30 秒ほど消えます。',
-    's4.after': '完了後、http://192.168.3.1（または http://setting.internal/）に新しい設定ページ（デバイス名、再起動、Wi‑Fi パスワード、チャンネル、更新）、車のブラウザーでは http://t2c.internal/ または http://101.200.208.6/ で新しい CarPlay ページが開きます。以後の更新は車で設定 → 情報 → 更新を確認、または設定ページのソフトウェアから。',
+    's4.after': '完了後、http://192.168.3.1（または http://setting.internal/）に新しい設定ページ（デバイス名、再起動、Wi‑Fi パスワード、チャンネル、更新）、車のブラウザーでは http://t2c.internal/ または http://101.200.208.6/ でスマートフォンの画面（CarPlay または Android Auto）が開きます。以後の更新は車で設定 → 情報 → 更新を確認、または設定ページのソフトウェアから。',
     'p.send': '転送', 'p.verify': '検査',
     'p.write': '書き込み · 再起動', 'p.done': '確認',
     'p.msg.send': 'ファイル送信中 — 新しいタブでブラウザーの「保護されていない」確認を承認してください', 'p.msg.verify': 'アダプターがイメージを検査・準備しています',
@@ -86,53 +86,29 @@
     'alt.hint': 'リポジトリの tools/flash.sh はアップロード前にアダプターのパーティションサイズを確認し、復帰まで待ちます。',
     'dl.start': 'ダウンロード中…', 'dl.done': '保存しました。手順 2 へ。', 'dl.fail': 'ダウンロード失敗 — 直接リンクを使ってください。'
   };
-  T['zh-CN'] = {
-    'sub': 'Tesla UI 固件 · 首次安装',
-    'latest': '最新固件', 'version': '版本', 'file': '文件', 'notes': 'GitHub 发布说明',
-    's1.title': '下载固件', 's1.text': '请在手机或电脑仍有互联网（家庭 Wi‑Fi 或移动数据）时进行。文件约 8 MB，保存在下载文件夹。',
-    's1.button': '下载最新固件', 's1.direct': '直接链接（按钮无效时）',
-    's2.title': '连接适配器的 Wi‑Fi', 's2.text': '给 T2C 通电（车内或任意 USB 充电器），把手机或电脑连接到它的网络。名称以 AutoKit_ 或 TesPush_ 开头，密码印在适配器上（默认 88888888）或在 Carlinkit 应用中设置。',
-    's2.hint': '切换网络时请保持本页打开。适配器的 Wi‑Fi 没有互联网是正常的。',
-    's3.title': '安装', 's3.text': '选择下载的文件并点击安装。浏览器会警告目标（http://192.168.3.1）不安全 — 那是本地网络中的适配器，请确认发送。',
-    's3.pick': '固件文件 (T2C-tesla-ui-….img)', 's3.button': '安装到适配器',
-    's3.warn': '仅适用于 Carlinkit T2C / TesPush T2C 固件 1508 分支（版本形如 2609….1508.x）。完成前请保持适配器供电。',
-    's3.reply': '新标签页显示适配器的回复。{"code": 0, "msg": "upload successful"} 表示已接受；其他回复表示被拒绝，未作任何更改。',
-    's4.title': '等待约五分钟', 's4.text': '适配器检查文件，重启进入恢复模式写入固件，然后再次重启。中间 Wi‑Fi 会消失约半分钟。',
-    's4.after': '之后 http://192.168.3.1（或 http://setting.internal/）显示新的设置页（设备名称、重启、Wi‑Fi 密码、信道、更新），车机浏览器可通过 http://t2c.internal/ 或 http://101.200.208.6/ 打开新的 CarPlay 页面。以后更新：车内 设置 → 关于 → 检查更新，或设置页的软件。',
-    'p.send': '传输', 'p.verify': '校验',
-    'p.write': '写入 · 重启', 'p.done': '确认',
-    'p.msg.send': '正在发送文件 — 请在新标签页中确认浏览器的“不安全”提示', 'p.msg.verify': '适配器正在校验并准备镜像',
-    'p.msg.write': '正在写入固件 — 适配器的 Wi‑Fi 会消失约一分钟', 'p.msg.done': '应该已完成。如有需要请重新连接适配器的 Wi‑Fi，并在设置页确认版本。',
-    'p.elapsed': '已用 {t}', 'p.left': '约剩 {t}',
-    'p.estimate': '按常见耗时估算：本页面（github.io，HTTPS）无法读取 http://192.168.3.1 上适配器的状态。实际回复显示在新标签页中。', 'p.open': '打开设置页',
-    'p.cancel': '回复不是 code 0 · 停止',
-    'alt.title': '另一种方式：命令行', 'alt.text': '在连接到适配器 Wi‑Fi 的电脑上用 curl 完成同样的上传：',
-    'alt.hint': '仓库还提供 tools/flash.sh，上传前检查适配器的分区大小并等待其恢复。',
-    'dl.start': '下载中…', 'dl.done': '已保存，继续第 2 步。', 'dl.fail': '下载失败 — 请使用直接链接。'
-  };
-  T['zh-TW'] = {
-    'sub': 'Tesla UI 韌體 · 首次安裝',
-    'latest': '最新韌體', 'version': '版本', 'file': '檔案', 'notes': 'GitHub 發行說明',
-    's1.title': '下載韌體', 's1.text': '請在手機或電腦仍有網際網路（家用 Wi‑Fi 或行動數據）時進行。檔案約 8 MB，儲存在下載資料夾。',
-    's1.button': '下載最新韌體', 's1.direct': '直接連結（按鈕無效時）',
-    's2.title': '連線到轉接器的 Wi‑Fi', 's2.text': '為 T2C 供電（車內或任何 USB 充電器），將手機或電腦連到它的網路。名稱以 AutoKit_ 或 TesPush_ 開頭，密碼印在轉接器上（預設 88888888）或在 Carlinkit App 設定。',
-    's2.hint': '切換網路時請保持本頁開啟。轉接器的 Wi‑Fi 沒有網際網路是正常的。',
-    's3.title': '安裝', 's3.text': '選擇下載的檔案並按安裝。瀏覽器會警告目標（http://192.168.3.1）不安全 — 那是區域網路中的轉接器，請確認傳送。',
-    's3.pick': '韌體檔案 (T2C-tesla-ui-….img)', 's3.button': '安裝到轉接器',
-    's3.warn': '僅適用於 Carlinkit T2C / TesPush T2C 韌體 1508 分支（版本形如 2609….1508.x）。完成前請保持轉接器供電。',
-    's3.reply': '新分頁會顯示轉接器的回覆。{"code": 0, "msg": "upload successful"} 表示已接受；其他回覆表示被拒絕，未做任何更改。',
-    's4.title': '等待約五分鐘', 's4.text': '轉接器檢查檔案，重新啟動進入復原模式寫入韌體，然後再次重新啟動。中間 Wi‑Fi 會消失約半分鐘。',
-    's4.after': '之後 http://192.168.3.1（或 http://setting.internal/）顯示新的設定頁（裝置名稱、重新啟動、Wi‑Fi 密碼、頻道、更新），車機瀏覽器可透過 http://t2c.internal/ 或 http://101.200.208.6/ 開啟新的 CarPlay 頁面。日後更新：車內 設定 → 關於 → 檢查更新，或設定頁的軟體。',
-    'p.send': '傳輸', 'p.verify': '檢查',
-    'p.write': '寫入 · 重新啟動', 'p.done': '確認',
-    'p.msg.send': '正在傳送檔案 — 請在新分頁中確認瀏覽器的「不安全」提示', 'p.msg.verify': '轉接器正在檢查並準備映像檔',
-    'p.msg.write': '正在寫入韌體 — 轉接器的 Wi‑Fi 會消失約一分鐘', 'p.msg.done': '應該已完成。如有需要請重新連線轉接器的 Wi‑Fi，並在設定頁確認版本。',
-    'p.elapsed': '已過 {t}', 'p.left': '約剩 {t}',
-    'p.estimate': '依常見耗時估算：本頁面（github.io，HTTPS）無法讀取 http://192.168.3.1 上轉接器的狀態。實際回覆顯示在新分頁中。', 'p.open': '開啟設定頁',
-    'p.cancel': '回覆不是 code 0 · 停止',
-    'alt.title': '另一種方式：命令列', 'alt.text': '在連到轉接器 Wi‑Fi 的電腦上用 curl 完成同樣的上傳：',
-    'alt.hint': '儲存庫也提供 tools/flash.sh，上傳前會檢查轉接器的分割區大小並等待其恢復。',
-    'dl.start': '下載中…', 'dl.done': '已儲存，請繼續第 2 步。', 'dl.fail': '下載失敗 — 請使用直接連結。'
+  T.ru = {
+    'sub': 'Прошивка для браузера Tesla · первая установка',
+    'latest': 'Последняя прошивка', 'version': 'Версия', 'file': 'Файл', 'notes': 'Список изменений на GitHub',
+    's1.title': 'Скачайте прошивку', 's1.text': 'Сделайте это, пока у телефона или ноутбука есть интернет (домашний Wi‑Fi или мобильная сеть). Файл около 8 МБ, сохранится в папку «Загрузки».',
+    's1.button': 'Скачать последнюю прошивку', 's1.direct': 'Прямая ссылка (если кнопка не сработала)',
+    's2.title': 'Подключитесь к Wi‑Fi адаптера', 's2.text': 'Включите T2C (в машине или от любой USB-зарядки) и подключите телефон или ноутбук к его сети. Имя начинается с AutoKit_ или TesPush_; пароль напечатан на адаптере (по умолчанию 88888888) или задан в приложении Carlinkit.',
+    's2.hint': 'Не закрывайте эту страницу, пока переключаете сеть. У Wi‑Fi адаптера нет своего интернета — это нормально.',
+    's3.title': 'Установите', 's3.text': 'Выберите скачанный файл и нажмите «Установить». Браузер предупредит, что адрес http://192.168.3.1 небезопасен — это адаптер в вашей локальной сети; подтвердите отправку.',
+    's3.pick': 'Файл прошивки (T2C-tesla-ui-….img)', 's3.button': 'Установить на адаптер',
+    's3.warn': 'Только для Carlinkit T2C / TesPush T2C с прошивкой ветки 1508 (версия вида 2609….1508.x). Не отключайте питание адаптера до конца установки.',
+    's3.reply': 'В новой вкладке появится ответ адаптера. {"code": 0, "msg": "upload successful"} — файл принят; любой другой ответ — файл отклонён, ничего не изменилось.',
+    's4.title': 'Подождите около пяти минут', 's4.text': 'Адаптер проверит файл, перезагрузится в режим восстановления, запишет прошивку и перезагрузится ещё раз. Посередине его Wi‑Fi пропадёт примерно на полминуты.',
+    's4.after': 'После этого на http://192.168.3.1 (или http://setting.internal/) — новая страница настроек (имя, перезагрузка, пароль Wi‑Fi, канал, обновления), а в браузере машины по адресу http://t2c.internal/ или http://101.200.208.6/ — экран телефона (CarPlay или Android Auto). Для интернета в машине включите на телефоне Bluetooth-модем и создайте пару с адаптером при включённом модеме. Следующие обновления: в машине «Настройки → Об адаптере → Проверить обновления» или «Программа» на странице настроек.',
+    'p.send': 'Отправка', 'p.verify': 'Проверка',
+    'p.write': 'Запись · перезагрузка', 'p.done': 'Проверьте',
+    'p.msg.send': 'Файл отправляется — подтвердите предупреждение браузера «небезопасно» в новой вкладке', 'p.msg.verify': 'Адаптер проверяет и готовит образ',
+    'p.msg.write': 'Идёт запись прошивки — Wi‑Fi адаптера пропадёт примерно на минуту', 'p.msg.done': 'Должно быть готово. При необходимости снова подключитесь к Wi‑Fi адаптера и проверьте версию на странице настроек.',
+    'p.elapsed': 'Прошло {t}', 'p.left': 'осталось около {t}',
+    'p.estimate': 'Оценка по обычному времени установки: эта страница (HTTPS на github.io) не может читать состояние адаптера по http://192.168.3.1. Настоящий ответ адаптера — в новой вкладке.', 'p.open': 'Открыть страницу настроек',
+    'p.cancel': 'Ответ не code 0 — остановить',
+    'alt.title': 'Другой способ: командная строка', 'alt.text': 'С компьютера, подключённого к Wi‑Fi адаптера, то же самое через curl:',
+    'alt.hint': 'В репозитории есть tools/flash.sh: он проверяет размеры разделов на адаптере перед загрузкой и ждёт, пока адаптер вернётся.',
+    'dl.start': 'Скачивание…', 'dl.done': 'Сохранено. Переходите к шагу 2.', 'dl.fail': 'Не удалось скачать — используйте прямую ссылку.'
   };
 
   var lang = 'en';
@@ -141,7 +117,7 @@
     var n = (navigator.language || 'en').toLowerCase();
     if (n.indexOf('ko') === 0) return 'ko';
     if (n.indexOf('ja') === 0) return 'ja';
-    if (n.indexOf('zh') === 0) return (/tw|hk|mo|hant/.test(n)) ? 'zh-TW' : 'zh-CN';
+    if (n.indexOf('ru') === 0) return 'ru';
     return 'en';
   }
   function t(k, vars) {
