@@ -5,7 +5,7 @@
 //! app/t2c_watchdog.sh, which t2cd restarts in turn when it is missing.
 //!
 //!   t2cd [--port 5300] [--tesla-ip 101.200.208.6] [--settings-ip 192.168.3.1] [--upstream IP[:PORT]]...
-//!        [--timeout-ms 2500] [--no-iptables] [--no-supervise] [--no-shell] [--shell-port 2323] [--no-usb]
+//!        [--timeout-ms 1000] [--no-iptables] [--no-supervise] [--no-shell] [--shell-port 2323] [--no-usb]
 //!        [--online|--offline] [--log /tmp/t2cd.log] [--debug]
 //!
 //! /mnt/UDISK/t2c_dnsredir_off removes the nat rule (the forwarder keeps answering on its port);
@@ -126,7 +126,7 @@ fn main() {
     let mut tesla_ip = Ipv4Addr::new(101, 200, 208, 6);
     let mut settings_ip = Ipv4Addr::new(192, 168, 3, 1);
     let mut upstreams: Vec<SocketAddr> = Vec::new();
-    let mut timeout = Duration::from_millis(2500);
+    let mut timeout = Duration::from_millis(1000);
     let mut use_iptables = true;
     let mut use_supervise = true;
     let mut use_shell = true;

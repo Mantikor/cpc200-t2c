@@ -269,6 +269,7 @@ cat)
     wlan_ls)         cmd='ls -la /proc/net/rtl8821cs/wlan0' ;;
     wlan_*)          n=${F#wlan_}; case "$n" in ''|*[!a-z0-9_]*) cmd='echo bad name' ;; *) f=/proc/net/rtl8821cs/wlan0/$n ;; esac ;;
     dns)             cmd='for n in t2c.internal carplay.internal setting.internal tespush.com tesla.com; do echo "## $n"; nslookup "$n" 127.0.0.1 2>&1 | tail -n +3; done' ;;
+    pan)             cmd='ifconfig bt-pan 2>&1; echo "txqueuelen: $(cat /sys/class/net/bt-pan/tx_queue_len 2>/dev/null)"; echo "## mangle"; iptables -t mangle -S 2>&1; echo "## routes"; route -n 2>&1; gw=$(route -n 2>/dev/null | awk "\$1==\"0.0.0.0\" && \$8==\"bt-pan\" {print \$2; exit}"); echo "## ping phone ${gw:-?} x15"; [ -n "$gw" ] && ping -c 15 "$gw" 2>&1 | tail -n 3; echo "## ping 8.8.8.8 x15"; ping -c 15 8.8.8.8 2>&1 | tail -n 3; echo "## t2cd dns stats"; grep "dns last 10 min" /tmp/t2cd.log 2>/dev/null | tail -n 6' ;;
     private)         cmd="tr -c '[:print:]\n' '\n' < /dev/mtdblock6 | grep -v '^$' | head -300" ;;
     *) printf 'HTTP/1.0 404 Not Found\r\nContent-Type: text/plain\r\n\r\nunknown file\n'; exit 0 ;;
   esac

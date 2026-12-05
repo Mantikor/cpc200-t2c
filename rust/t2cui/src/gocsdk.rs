@@ -293,6 +293,7 @@ impl Gocsdk {
                     Ok(()) => self.log.log(&format!("gocsdk: ip_forward={}", if ip_forward_on() { 1 } else { 0 })),
                     Err(e) => self.log.log(&format!("gocsdk: ip_forward write failed: {}", e)),
                 }
+                self.log.log(&format!("gocsdk: pan tune: {}", pan_tune()));
             }
             "ND" => {
                 // also the answer to pan_loop's periodic check while the PAN is up: logged only
@@ -480,6 +481,30 @@ pub fn pan_ip_forward() -> std::io::Result<()> {
     let r = std::fs::write(IP_FORWARD, "1\n");
     crate::status::sh("touch /tmp/lylink_btpan");
     r
+}
+
+/// Make the slow PAN less stall-prone for the car's TCP (26120501). Returns what took, for the log.
+///   * MSS clamp on forwarded SYN/SYN-ACK: the phone's side of the tether (LTE) often has an MTU
+///     under 1500 while bt-pan says 1500, so full-size segments vanish and an HTTPS page hangs
+///     until the sender gives up on them. 1360 fits every mobile path seen in practice.
+///   * a short transmit queue on bt-pan: at ~50 KB/s the default 1000 packets is tens of seconds
+///     of upload queued in front of every new request (the 0.3..2.3 s RTTs measured under load).
+pub fn pan_tune() -> String {
+    const MSS: &str = "FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1360";
+    let mut out = Vec::new();
+    for _ in 0..4 {
+        if crate::status::sh(&format!("iptables -t mangle -D {} >/dev/null 2>&1", MSS)) != 0 {
+            break;
+        }
+    }
+    let rc = crate::status::sh(&format!("iptables -t mangle -A {} >/dev/null 2>&1", MSS));
+    out.push(if rc == 0 { "mss clamp 1360".to_string() } else { format!("mss clamp failed ({})", rc) });
+    let q = "/sys/class/net/bt-pan/tx_queue_len";
+    out.push(match std::fs::write(q, "32\n") {
+        Ok(()) => "txqueuelen 32".to_string(),
+        Err(e) => format!("txqueuelen: {}", e),
+    });
+    out.join(", ")
 }
 
 const IP_FORWARD: &str = "/proc/sys/net/ipv4/ip_forward";

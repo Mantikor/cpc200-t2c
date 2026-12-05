@@ -168,6 +168,57 @@ pub fn build_error(p: &[u8], q: &Question, rcode: u8) -> Vec<u8> {
     out
 }
 
+/// Skip a (possibly compressed) name starting at `i`; the offset just past it.
+fn skip_name(p: &[u8], mut i: usize) -> Option<usize> {
+    for _ in 0..128 {
+        let len = *p.get(i)? as usize;
+        if len == 0 {
+            return Some(i + 1);
+        }
+        if len & 0xC0 == 0xC0 {
+            p.get(i + 1)?;
+            return Some(i + 2); // a pointer ends the name
+        }
+        if len & 0xC0 != 0 {
+            return None;
+        }
+        i += 1 + len;
+    }
+    None
+}
+
+/// The offsets of the TTL fields of every record in a reply (answer, authority, additional; the
+/// OPT pseudo-record is left out: its "TTL" is flags). None when the reply does not parse to the end.
+pub fn ttl_offsets(p: &[u8]) -> Option<Vec<usize>> {
+    let h = parse_header(p)?;
+    let mut i = 12usize;
+    for _ in 0..h.qd {
+        i = skip_name(p, i)? + 4;
+    }
+    let mut out = Vec::new();
+    for _ in 0..(h.an as usize + h.ns as usize + h.ar as usize) {
+        i = skip_name(p, i)?;
+        let rtype = u16_at(p, i)?;
+        let rdlen = u16_at(p, i + 8)? as usize;
+        if rtype != TYPE_OPT {
+            out.push(i + 4);
+        }
+        i += 10 + rdlen;
+        if i > p.len() {
+            return None;
+        }
+    }
+    Some(out)
+}
+
+pub fn ttl_at(p: &[u8], off: usize) -> u32 {
+    u32::from_be_bytes([p[off], p[off + 1], p[off + 2], p[off + 3]])
+}
+
+pub fn set_ttl(p: &mut [u8], off: usize, ttl: u32) {
+    p[off..off + 4].copy_from_slice(&ttl.to_be_bytes());
+}
+
 /// Overwrite the transaction id in place.
 pub fn set_id(p: &mut [u8], id: u16) {
     if p.len() >= 2 {

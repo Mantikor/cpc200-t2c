@@ -1368,3 +1368,22 @@ size the browser reports in the confirm dialog, compares what `File.arrayBuffer(
   target/ and does not run cargo). Side effect: while the phone is connected the per-device toggle
   cannot keep the PAN off; turning off Bluetooth tethering on the phone does. Reboot from the page
   works.
+
+## Slow pages over the PAN: what the adapter can do (26120501)
+
+Car report 2026-12-05 (HONOR Magic5 Pro, AA): picture fine, charging-station sites (evika.app,
+batteryfly.app) load very slowly. The bandwidth is the Bluetooth PAN's (~50 KB/s measured); what the
+adapter can shorten is the time lost to latency and loss bursts:
+- **t2cd DNS cache.** NOERROR/NXDOMAIN replies are kept for their TTL (10 s .. 1 h) and answered
+  locally; when every try goes unanswered, an answer up to a day old is served with TTL 30 instead
+  of SERVFAIL. Tries now wait 1 s (was 2.5 s) and go through the resolver list twice (~6 s total),
+  late replies to earlier tries still count. Every 10 min the log gets
+  `dns last 10 min: N from cache, N forwarded, N stale, N SERVFAIL`.
+- **MSS clamp** (`iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss
+  1360`) on every PAN up: guards against full-size segments vanishing on the phone's LTE side
+  (HTTPS pages that hang). Whether this kernel has the TCPMSS target shows in the t2cui log line
+  `gocsdk: pan tune: ...`.
+- **bt-pan txqueuelen 32** (was the default): less upload queued in front of new requests. Only
+  helps if the queue builds in the kernel and not inside gocsdk.
+- Phone page diagnostic **`pan`**: bt-pan counters, queue length, mangle rules, routes, 15 pings to
+  the phone and to 8.8.8.8, the DNS cache stats. Compare loss/RTT with music playing and paused.

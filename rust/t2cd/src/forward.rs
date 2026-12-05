@@ -17,6 +17,13 @@
 //!     address (TTL 0) — the stock trick that keeps the car's connectivity check happy
 //!     (`/online/status.html` is served there) — and everything else gets REFUSED at once.
 //!
+//! Answers (NOERROR and NXDOMAIN) are cached for their TTL (clamped to 10 s .. 1 h) and served
+//! from the cache with the remaining TTL. When every try of a query goes unanswered (the PAN drops
+//! packets in bursts of several seconds) a cached answer up to a day old is served with TTL 30
+//! instead of SERVFAIL, so a page the car opened before still resolves during a burst. Each try
+//! waits `timeout` (1 s by default) and the resolver list is gone through twice, so a query
+//! survives ~6 s of silence; a late reply to an earlier try is still taken.
+//!
 //! Replies are accepted only from the resolver the query went to and only when their question
 //! matches the pending one; ids are random. Queries are answered only for the hotspot subnet and
 //! loopback (not an open resolver towards the PAN side). Persistent socket errors end the process
@@ -56,6 +63,21 @@ struct Pending {
     qtype: u16,
 }
 
+struct CacheEntry {
+    reply: Vec<u8>,
+    ttl_offs: Vec<usize>,
+    stored: Instant,
+    ttl: u32,
+}
+
+#[derive(Default)]
+struct Stats {
+    hits: u64,
+    misses: u64,
+    stale: u64,
+    servfail: u64,
+}
+
 struct Net {
     online: bool,
     upstreams: Vec<SocketAddr>,
@@ -72,12 +94,22 @@ pub struct Forwarder {
     pending: Mutex<HashMap<u16, Pending>>,
     net: Mutex<Net>,
     rng: Mutex<u32>,
+    cache: Mutex<HashMap<(String, u16), CacheEntry>>,
+    stats: Mutex<(Stats, Instant)>,
 }
 
 const MAX_PENDING: usize = 256;
 const NET_RECHECK: Duration = Duration::from_secs(5);
 const PENALTY: Duration = Duration::from_secs(30);
 const MAX_SOCKET_ERRORS: u32 = 50;
+const CACHE_MAX: usize = 1024;
+const CACHE_TTL_MIN: u32 = 10;
+const CACHE_TTL_MAX: u32 = 3600;
+const NEG_TTL: u32 = 60;
+/// how old a cached answer may be and still stand in for SERVFAIL
+const STALE_MAX: Duration = Duration::from_secs(24 * 3600);
+const STALE_TTL: u32 = 30;
+const STATS_EVERY: Duration = Duration::from_secs(600);
 
 fn parse_resolv_conf() -> Vec<SocketAddr> {
     let mut out = Vec::new();
@@ -159,6 +191,8 @@ impl Forwarder {
             pending: Mutex::new(HashMap::new()),
             net: Mutex::new(net),
             rng: Mutex::new(seed()),
+            cache: Mutex::new(HashMap::new()),
+            stats: Mutex::new((Stats::default(), Instant::now())),
         })
     }
 
@@ -252,6 +286,9 @@ impl Forwarder {
                 }
             }
             good.extend(bad);
+            // twice through the list: every try is one more chance across a burst of PAN loss
+            let again = good.clone();
+            good.extend(again);
             (n.online, good)
         };
         for m in messages {
@@ -338,6 +375,13 @@ impl Forwarder {
             }
             return;
         }
+        if let Some(r) = self.from_cache(pkt, &q, false) {
+            self.log.dbg(&format!("{} {} type {} -> cache", from, q.name, q.qtype));
+            self.stats.lock().unwrap_or_else(|e| e.into_inner()).0.hits += 1;
+            self.send_client(&r, from);
+            return;
+        }
+        self.stats.lock().unwrap_or_else(|e| e.into_inner()).0.misses += 1;
         let orig_id = dns::parse_header(pkt).map(|h| h.id).unwrap_or(0);
         let mut query = pkt.to_vec();
         let target = order[0];
@@ -380,6 +424,64 @@ impl Forwarder {
         }
     }
 
+    /// Keep a NOERROR/NXDOMAIN reply (not truncated) for its smallest TTL.
+    fn store(&self, name: &str, qtype: u16, pkt: &[u8], h: &dns::Header) {
+        let rcode = h.flags & 0xF;
+        if h.flags & 0x0200 != 0 || (rcode != 0 && rcode != 3) {
+            return;
+        }
+        let Some(offs) = dns::ttl_offsets(pkt) else { return };
+        let ttl = if rcode == 0 && h.an > 0 {
+            offs.iter().map(|&o| dns::ttl_at(pkt, o)).min().unwrap_or(NEG_TTL)
+        } else {
+            NEG_TTL
+        }
+        .clamp(CACHE_TTL_MIN, CACHE_TTL_MAX);
+        let now = Instant::now();
+        let mut c = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        if c.len() >= CACHE_MAX {
+            c.retain(|_, e| now.duration_since(e.stored) < STALE_MAX);
+            while c.len() >= CACHE_MAX {
+                let Some(k) = c.iter().min_by_key(|(_, e)| e.stored).map(|(k, _)| k.clone()) else { break };
+                c.remove(&k);
+            }
+        }
+        c.insert(
+            (name.to_string(), qtype),
+            CacheEntry { reply: pkt.to_vec(), ttl_offs: offs, stored: now, ttl },
+        );
+    }
+
+    /// A cached reply for this query: the query's id and question bytes (the client's own letter
+    /// case), TTLs counted down. Fresh entries only, or with `stale` any entry under STALE_MAX old
+    /// (TTLs then STALE_TTL).
+    fn from_cache(&self, query: &[u8], q: &dns::Question, stale: bool) -> Option<Vec<u8>> {
+        let c = self.cache.lock().unwrap_or_else(|e| e.into_inner());
+        let e = c.get(&(q.name.clone(), q.qtype))?;
+        let age = e.stored.elapsed();
+        let fresh = age < Duration::from_secs(e.ttl as u64);
+        if !(fresh || stale && age < STALE_MAX) {
+            return None;
+        }
+        let mut r = e.reply.clone();
+        // the cached question must have the same encoded length as the client's (no compression)
+        let same = dns::parse_header(&r)
+            .and_then(|h| dns::parse_question_any(&r, &h))
+            .map(|cq| cq.end == q.end)
+            .unwrap_or(false);
+        if !same || query.len() < q.end {
+            return None;
+        }
+        r[12..q.end].copy_from_slice(&query[12..q.end]);
+        r[0..2].copy_from_slice(&query[0..2]);
+        let gone = age.as_secs().min(u32::MAX as u64) as u32;
+        for &o in &e.ttl_offs {
+            let t = if fresh { dns::ttl_at(&r, o).saturating_sub(gone).max(1) } else { STALE_TTL };
+            dns::set_ttl(&mut r, o, t);
+        }
+        Some(r)
+    }
+
     fn handle_upstream(&self, pkt: &[u8], from: SocketAddr) {
         let Some(h) = dns::parse_header(pkt) else {
             return;
@@ -406,6 +508,7 @@ impl Forwarder {
             }
             map.remove(&h.id).unwrap()
         };
+        self.store(&p.name, p.qtype, pkt, &h);
         let mut reply = pkt.to_vec();
         dns::set_id(&mut reply, p.orig_id);
         self.log.dbg(&format!(
@@ -453,6 +556,20 @@ impl Forwarder {
     /// Retry expired queries on the next resolver; give up with SERVFAIL after the last one.
     fn sweep(&self) {
         let now = Instant::now();
+        {
+            let mut st = self.stats.lock().unwrap_or_else(|e| e.into_inner());
+            if st.1.elapsed() >= STATS_EVERY {
+                let s = &st.0;
+                if s.hits + s.misses > 0 {
+                    let n = self.cache.lock().unwrap_or_else(|e| e.into_inner()).len();
+                    self.log.log(&format!(
+                        "dns last 10 min: {} from cache, {} forwarded, {} stale, {} SERVFAIL ({} cached names)",
+                        s.hits, s.misses, s.stale, s.servfail, n
+                    ));
+                }
+                *st = (Stats::default(), now);
+            }
+        }
         let mut expired: Vec<(u16, Pending)> = Vec::new();
         {
             let mut p = self.pending.lock().unwrap_or_else(|e| e.into_inner());
@@ -482,11 +599,23 @@ impl Forwarder {
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
                     .insert(id, p);
+            } else if let Some(r) = dns::parse_question(&p.query)
+                .and_then(|q| self.from_cache(&p.query, &q, true))
+            {
+                let mut r = r;
+                dns::set_id(&mut r, p.orig_id);
+                self.log.log(&format!(
+                    "{} {}: no answer from {:?}, stale cache answer",
+                    p.client, p.name, p.order
+                ));
+                self.stats.lock().unwrap_or_else(|e| e.into_inner()).0.stale += 1;
+                self.send_client(&r, p.client);
             } else {
                 self.log.log(&format!(
                     "{} {}: no answer from {:?}, SERVFAIL",
                     p.client, p.name, p.order
                 ));
+                self.stats.lock().unwrap_or_else(|e| e.into_inner()).0.servfail += 1;
                 if let Some(q) = dns::parse_question(&p.query) {
                     let mut err = dns::build_error(&p.query, &q, dns::RCODE_SERVFAIL);
                     dns::set_id(&mut err, p.orig_id);
@@ -629,6 +758,22 @@ mod tests {
             parse_header(&r).unwrap().flags & 0xF,
             dns::RCODE_SERVFAIL as u16
         );
+    }
+
+    #[test]
+    fn cache_answers_with_client_case_and_counted_ttl() {
+        let good = fake_upstream(true);
+        let srv = start(vec![good], true);
+        assert_eq!(a_record(&ask(srv, "cached.example")), Some([1, 2, 3, 4]));
+        let r = ask(srv, "Cached.EXAMPLE");
+        assert_eq!(parse_header(&r).unwrap().id, 0x5555);
+        assert_eq!(a_record(&r), Some([1, 2, 3, 4]));
+        // the question comes back in the client's letter case
+        assert_eq!(&r[13..19], b"Cached");
+        let offs = dns::ttl_offsets(&r).unwrap();
+        assert_eq!(offs.len(), 1, "the OPT record has no TTL");
+        let t = dns::ttl_at(&r, offs[0]);
+        assert!(t > 0 && t <= 300, "ttl {}", t);
     }
 
     #[test]
