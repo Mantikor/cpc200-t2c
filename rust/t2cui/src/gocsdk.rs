@@ -24,7 +24,7 @@
 
 use std::fs::OpenOptions;
 use std::io::{BufRead, BufReader, Write};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -90,7 +90,15 @@ pub struct Gocsdk {
     pub phone_mac: Mutex<String>,
     /// gocsdk answered a pair-list delete (PR line): the pages get the list again
     pub list_changed: AtomicBool,
+    /// when the last NC came: an NA within REFUSED_WITHIN of it is the phone refusing the PAN
+    nc_at: Mutex<Option<Instant>>,
+    /// NC+NA pairs in a row (Android with Bluetooth tethering off accepts the PAN and drops it at once)
+    refused: AtomicU32,
+    /// the last pan_tune() result, logged only when it changes
+    tune: Mutex<String>,
 }
+
+const REFUSED_WITHIN: Duration = Duration::from_secs(5);
 
 impl Gocsdk {
     pub fn start(log: Arc<Logger>) -> Option<Arc<Gocsdk>> {
@@ -116,6 +124,9 @@ impl Gocsdk {
             phone_name: Mutex::new(String::new()),
             phone_mac: Mutex::new(String::new()),
             list_changed: AtomicBool::new(false),
+            nc_at: Mutex::new(None),
+            refused: AtomicU32::new(0),
+            tune: Mutex::new(String::new()),
         });
         let reader = g.clone();
         std::thread::Builder::new().name("gocsdk".into()).spawn(move || reader.run()).ok()?;
@@ -286,14 +297,24 @@ impl Gocsdk {
                 self.phone_mac.lock().unwrap_or_else(|e| e.into_inner()).clear();
             }
             "NC" => {
-                self.log.log(&format!("gocsdk: PAN up ({}), running udhcpc on bt-pan", line));
+                // while the phone keeps refusing, the NC/NA pairs go to the debug log only
+                let quiet = self.refused.load(Ordering::Relaxed) >= 3;
+                let msg = format!("gocsdk: PAN up ({}), running udhcpc on bt-pan", line);
+                if quiet { self.log.dbg(&msg) } else { self.log.log(&msg) }
+                *self.nc_at.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
                 self.pan_up.store(true, Ordering::Relaxed);
                 self.bt_connected.store(true, Ordering::Relaxed);
-                match pan_ip_forward() {
-                    Ok(()) => self.log.log(&format!("gocsdk: ip_forward={}", if ip_forward_on() { 1 } else { 0 })),
-                    Err(e) => self.log.log(&format!("gocsdk: ip_forward write failed: {}", e)),
+                let msg = match pan_ip_forward() {
+                    Ok(()) => format!("gocsdk: ip_forward={}", if ip_forward_on() { 1 } else { 0 }),
+                    Err(e) => format!("gocsdk: ip_forward write failed: {}", e),
+                };
+                if quiet { self.log.dbg(&msg) } else { self.log.log(&msg) }
+                let t = pan_tune();
+                let mut last = self.tune.lock().unwrap_or_else(|e| e.into_inner());
+                if *last != t {
+                    self.log.log(&format!("gocsdk: pan tune: {}", t));
+                    *last = t;
                 }
-                self.log.log(&format!("gocsdk: pan tune: {}", pan_tune()));
             }
             "ND" => {
                 // also the answer to pan_loop's periodic check while the PAN is up: logged only
@@ -306,11 +327,27 @@ impl Gocsdk {
             }
             "NA" => {
                 // PAN down. pan_loop asks for it again unless bt-pan is in fact still up.
-                self.log.log(&format!("gocsdk: PAN down ({})", line));
                 self.pan_up.store(false, Ordering::Relaxed);
                 let _ = std::fs::remove_file("/tmp/lylink_btpan");
-                // ask again at once, not after the 10 s spacing of the previous ask
-                *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                let quick = self.nc_at.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed() < REFUSED_WITHIN).unwrap_or(false);
+                if quick {
+                    // refused (car test 2026-12-06, HONOR with tethering off: NC, NA 0.2 s later,
+                    // every second for minutes, each one restarting udhcpc and the iptables rules):
+                    // the next ask keeps the usual 10 s spacing
+                    let n = self.refused.fetch_add(1, Ordering::Relaxed) + 1;
+                    if n < 3 {
+                        self.log.log(&format!("gocsdk: PAN down ({})", line));
+                    } else if n == 3 {
+                        self.log.log("gocsdk: the phone drops the PAN as soon as it is up (Bluetooth tethering off?): asking every 10 s, these lines go to the debug log");
+                    } else {
+                        self.log.dbg(&format!("gocsdk: PAN down ({}), refused #{}", line, n));
+                    }
+                } else {
+                    self.log.log(&format!("gocsdk: PAN down ({})", line));
+                    self.refused.store(0, Ordering::Relaxed);
+                    // a drop after a working PAN: ask again at once, not after the 10 s spacing
+                    *self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()) = None;
+                }
             }
             // stock answers IA with AT#MM (and MX with AT#MH only while a list query runs: not yet);
             // never more than once in 10 s, so a reply that provokes the same report cannot loop
@@ -397,6 +434,11 @@ impl Gocsdk {
                 if pan_link() {
                     gone = 0;
                     asks = 0;
+                    // up for longer than a refusal takes: the phone shares again
+                    let held = self.nc_at.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed() >= REFUSED_WITHIN).unwrap_or(true);
+                    if held && self.refused.swap(0, Ordering::Relaxed) >= 3 {
+                        self.log.log("gocsdk: PAN up and staying up");
+                    }
                     let check_due = self.last_nc_req.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed() >= Duration::from_secs(60)).unwrap_or(true);
                     if check_due {
                         let mac = crate::status::bt_conf().last;
@@ -483,28 +525,15 @@ pub fn pan_ip_forward() -> std::io::Result<()> {
     r
 }
 
-/// Make the slow PAN less stall-prone for the car's TCP (26120501). Returns what took, for the log.
-///   * MSS clamp on forwarded SYN/SYN-ACK: the phone's side of the tether (LTE) often has an MTU
-///     under 1500 while bt-pan says 1500, so full-size segments vanish and an HTTPS page hangs
-///     until the sender gives up on them. 1360 fits every mobile path seen in practice.
-///   * a short transmit queue on bt-pan: at ~50 KB/s the default 1000 packets is tens of seconds
-///     of upload queued in front of every new request (the 0.3..2.3 s RTTs measured under load).
+/// A short transmit queue on bt-pan (26120501): at tens of KB/s the default 1000 packets is
+/// seconds of upload queued in front of every new request. Returns what took, for the log.
+/// (An MSS clamp was tried too: this kernel has the mangle table but no TCPMSS target, car log
+/// 2026-12-06 -- and with 0 % loss on the PAN there was nothing for it to fix.)
 pub fn pan_tune() -> String {
-    const MSS: &str = "FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1360";
-    let mut out = Vec::new();
-    for _ in 0..4 {
-        if crate::status::sh(&format!("iptables -t mangle -D {} >/dev/null 2>&1", MSS)) != 0 {
-            break;
-        }
-    }
-    let rc = crate::status::sh(&format!("iptables -t mangle -A {} >/dev/null 2>&1", MSS));
-    out.push(if rc == 0 { "mss clamp 1360".to_string() } else { format!("mss clamp failed ({})", rc) });
-    let q = "/sys/class/net/bt-pan/tx_queue_len";
-    out.push(match std::fs::write(q, "32\n") {
+    match std::fs::write("/sys/class/net/bt-pan/tx_queue_len", "32\n") {
         Ok(()) => "txqueuelen 32".to_string(),
         Err(e) => format!("txqueuelen: {}", e),
-    });
-    out.join(", ")
+    }
 }
 
 const IP_FORWARD: &str = "/proc/sys/net/ipv4/ip_forward";

@@ -1379,11 +1379,16 @@ adapter can shorten is the time lost to latency and loss bursts:
   of SERVFAIL. Tries now wait 1 s (was 2.5 s) and go through the resolver list twice (~6 s total),
   late replies to earlier tries still count. Every 10 min the log gets
   `dns last 10 min: N from cache, N forwarded, N stale, N SERVFAIL`.
-- **MSS clamp** (`iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss
-  1360`) on every PAN up: guards against full-size segments vanishing on the phone's LTE side
-  (HTTPS pages that hang). Whether this kernel has the TCPMSS target shows in the t2cui log line
-  `gocsdk: pan tune: ...`.
+- **MSS clamp**: tried in 26120501 and dropped in 26120502: the kernel has the mangle table but
+  no TCPMSS target (`mss clamp failed (256)`), and the PAN showed 0 % loss anyway.
 - **bt-pan txqueuelen 32** (was the default): less upload queued in front of new requests. Only
   helps if the queue builds in the kernel and not inside gocsdk.
 - Phone page diagnostic **`pan`**: bt-pan counters, queue length, mangle rules, routes, 15 pings to
   the phone and to 8.8.8.8, the DNS cache stats. Compare loss/RTT with music playing and paused.
+
+Car/laptop log 2026-12-06 (26120501, HONOR): with tethering **on**, `pan` showed 0 % loss, RTT to
+8.8.8.8 89/340/480 ms (to the phone itself 52/638/1538 ms: the phone answers its own pings late),
+18.8 MiB received without errors. With tethering **off** the phone answers every `AT#NC` with NC
+and NA 0.2 s later; NA reset the ask spacing, so the adapter asked every second for minutes and
+each NC re-ran udhcpc and the iptables rules. 26120502 treats an NA within 5 s of NC as a refusal:
+the next ask keeps the 10 s spacing, the pairs go to the debug log after the third.
